@@ -1,0 +1,210 @@
+import type { Locale, Offer, Product, PromoCode, SiteSettings, SocialLink } from '../types'
+
+function str(v: unknown, fallback = ''): string {
+  if (typeof v === 'string') return v
+  if (typeof v === 'number' && Number.isFinite(v)) return String(v)
+  return fallback
+}
+
+function num(v: unknown, fallback = 0): number {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : fallback
+}
+
+function bool(v: unknown, fallback = true): boolean {
+  if (typeof v === 'boolean') return v
+  if (v === 'false' || v === 0 || v === '0') return false
+  if (v === 'true' || v === 1 || v === '1') return true
+  return fallback
+}
+
+/** Convert admin price fields into integer minor units (×100). */
+export function toPriceCents(row: Record<string, unknown>): number {
+  if (row.price_cents != null) return Math.max(0, Math.round(num(row.price_cents)))
+  if (row.price_lyd != null) return Math.max(0, Math.round(num(row.price_lyd) * 100))
+  if (row.price != null) {
+    const p = num(row.price)
+    // Heuristic: values with decimals or small integers are LYD majors
+    if (!Number.isInteger(p) || Math.abs(p) < 5000) {
+      return Math.max(0, Math.round(p * 100))
+    }
+    return Math.max(0, Math.round(p))
+  }
+  return 0
+}
+
+export function pickLocalized(
+  locale: Locale,
+  ar?: string | null,
+  en?: string | null,
+  fallback = '',
+): string {
+  if (locale === 'en') return (en || ar || fallback).trim()
+  return (ar || en || fallback).trim()
+}
+
+export function normalizeProduct(row: Record<string, unknown>): Product {
+  const name = str(row.name || row.title || row.name_ar || row.name_en)
+  const description = str(row.description || row.description_ar || row.description_en || row.details)
+  let options = undefined as Product['options']
+  try {
+    if (Array.isArray(row.options)) options = row.options as Product['options']
+    else if (typeof row.options === 'string' && row.options.trim()) {
+      options = JSON.parse(row.options) as Product['options']
+    }
+  } catch {
+    options = undefined
+  }
+
+  return {
+    id: str(row.id || row.uuid, cryptoRandom()),
+    name,
+    name_ar: str(row.name_ar || row.name),
+    name_en: str(row.name_en || row.name),
+    description,
+    description_ar: str(row.description_ar || row.description),
+    description_en: str(row.description_en || row.description),
+    price_cents: toPriceCents(row),
+    image_url: str(row.image_url || row.image || row.photo_url || row.thumbnail),
+    category: str(row.category || row.category_name || row.collection),
+    is_featured: bool(row.is_featured ?? row.featured, false),
+    is_active: bool(row.is_active ?? row.active, true),
+    rating: num(row.rating, 5),
+    review_count: Math.round(num(row.review_count ?? row.reviews_count, 0)),
+    options,
+    sort_order: Math.round(num(row.sort_order ?? row.position, 0)),
+  }
+}
+
+export function normalizeOffer(row: Record<string, unknown>): Offer {
+  return {
+    id: str(row.id, cryptoRandom()),
+    title: str(row.title || row.title_ar || row.name),
+    title_ar: str(row.title_ar || row.title),
+    title_en: str(row.title_en || row.title),
+    subtitle: str(row.subtitle || row.subtitle_ar || row.description),
+    subtitle_ar: str(row.subtitle_ar || row.subtitle),
+    subtitle_en: str(row.subtitle_en || row.subtitle),
+    image_url: str(row.image_url || row.image),
+    link_path: str(row.link_path || row.link || row.href, '/products'),
+    is_active: bool(row.is_active ?? row.active, true),
+    sort_order: Math.round(num(row.sort_order, 0)),
+  }
+}
+
+export function normalizeSocial(row: Record<string, unknown>): SocialLink {
+  return {
+    id: str(row.id, cryptoRandom()),
+    label: str(row.label || row.name || row.platform),
+    url: str(row.url || row.link || row.href),
+    platform: str(row.platform || row.type || row.label).toLowerCase(),
+    sort_order: Math.round(num(row.sort_order, 0)),
+    is_active: bool(row.is_active ?? row.active, true),
+  }
+}
+
+export function normalizePromo(row: Record<string, unknown>): PromoCode {
+  const typeRaw = str(row.discount_type || row.type, 'percent').toLowerCase()
+  const discount_type: PromoCode['discount_type'] =
+    typeRaw.includes('fixed') || typeRaw.includes('amount') ? 'fixed' : 'percent'
+  let discount_value = num(row.discount_value ?? row.value ?? row.amount)
+  if (discount_type === 'fixed') {
+    // Accept LYD majors from admin (e.g. 20) or cents (2000)
+    if (row.discount_cents != null) discount_value = num(row.discount_cents)
+    else if (!Number.isInteger(discount_value) || discount_value < 500) {
+      discount_value = Math.round(discount_value * 100)
+    }
+  }
+  const minRaw = num(row.min_order_cents ?? row.min_order ?? row.min_amount, 0)
+  const min_order_cents =
+    row.min_order_cents != null
+      ? Math.round(minRaw)
+      : Math.round(minRaw < 500 && minRaw > 0 ? minRaw * 100 : minRaw)
+
+  return {
+    id: str(row.id, cryptoRandom()),
+    code: str(row.code).toUpperCase(),
+    discount_type,
+    discount_value,
+    is_active: bool(row.is_active ?? row.active, true),
+    min_order_cents,
+  }
+}
+
+export const CONTACT_DEFAULTS = {
+  phone: '0910594676',
+  whatsapp: '0910594676',
+  facebook: 'https://www.facebook.com/share/1EEbhbyPF6/',
+  tiktok: 'https://www.tiktok.com/@ramaq.shop?_r=1&_t=ZS-9C5dLPhY1vY',
+} as const
+
+export function emptySettings(): SiteSettings {
+  return {
+    about_title: '',
+    about_title_ar: '',
+    about_title_en: '',
+    about_body: '',
+    about_body_ar: '',
+    about_body_en: '',
+    about_image_url: '',
+    craftsmanship_title: '',
+    craftsmanship_title_ar: '',
+    craftsmanship_title_en: '',
+    craftsmanship_body: '',
+    craftsmanship_body_ar: '',
+    craftsmanship_body_en: '',
+    hero_title: '',
+    hero_title_ar: '',
+    hero_title_en: '',
+    hero_subtitle: '',
+    hero_subtitle_ar: '',
+    hero_subtitle_en: '',
+    hero_image_url: '',
+    hero_cta: '',
+    hero_cta_ar: '',
+    hero_cta_en: '',
+    phone: CONTACT_DEFAULTS.phone,
+    whatsapp: CONTACT_DEFAULTS.whatsapp,
+    facebook: CONTACT_DEFAULTS.facebook,
+    tiktok: CONTACT_DEFAULTS.tiktok,
+    instagram: '',
+    email: '',
+    address: '',
+    announcement: '',
+    announcement_ar: '',
+    announcement_en: '',
+  }
+}
+
+export function normalizeSettings(row: Record<string, unknown> | null): SiteSettings {
+  const base = emptySettings()
+  if (!row) return base
+  const merged = { ...base }
+  for (const key of Object.keys(base) as (keyof SiteSettings)[]) {
+    if (row[key] != null && str(row[key])) {
+      ;(merged as Record<string, string>)[key] = str(row[key])
+    }
+  }
+  // Common alternate column names from dashboards
+  if (row.whatsapp_number) merged.whatsapp = str(row.whatsapp_number)
+  if (row.phone_number) merged.phone = str(row.phone_number)
+  if (row.contact_phone) merged.phone = str(row.contact_phone)
+  if (row.hero_image) merged.hero_image_url = str(row.hero_image)
+  if (row.about_image) merged.about_image_url = str(row.about_image)
+  if (row.about_text) merged.about_body = str(row.about_text)
+  if (row.about_text_ar) merged.about_body_ar = str(row.about_text_ar)
+  if (row.about_text_en) merged.about_body_en = str(row.about_text_en)
+  if (!merged.whatsapp) merged.whatsapp = CONTACT_DEFAULTS.whatsapp
+  if (!merged.phone) merged.phone = CONTACT_DEFAULTS.phone
+  if (!merged.facebook) merged.facebook = CONTACT_DEFAULTS.facebook
+  if (!merged.tiktok) merged.tiktok = CONTACT_DEFAULTS.tiktok
+  return merged
+}
+
+function cryptoRandom(): string {
+  try {
+    return crypto.randomUUID()
+  } catch {
+    return `id_${Date.now()}_${Math.random().toString(16).slice(2)}`
+  }
+}

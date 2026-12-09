@@ -1,0 +1,34 @@
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Layout } from './components/layout/Layout'
+import { CartProvider } from './context/CartContext'
+import { LocaleProvider } from './context/LocaleContext'
+import { StoreProvider } from './context/StoreContext'
+import { ThemeProvider } from './context/ThemeContext'
+import { About } from './pages/About'
+import { Contact } from './pages/Contact'
+import { Home } from './pages/Home'
+import { Products } from './pages/Products'
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <LocaleProvider>
+        <StoreProvider>
+          <CartProvider>
+            <BrowserRouter>
+              <Routes>
+                <Route element={<Layout />}>
+                  <Route index element={<Home />} />
+                  <Route path="products" element={<Products />} />
+                  <Route path="about" element={<About />} />
+                  <Route path="contact" element={<Contact />} />
+                  <Route path="*" element={<Navigate to="/" replace />} />
+                </Route>
+              </Routes>
+            </BrowserRouter>
+          </CartProvider>
+        </StoreProvider>
+      </LocaleProvider>
+    </ThemeProvider>
+  )
+}
