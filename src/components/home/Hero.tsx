@@ -1,14 +1,10 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { lazy, Suspense, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
 import { pickLocalized } from '../../lib/normalize'
-
-const HeroAccessoriesShowcase = lazy(async () => {
-  const mod = await import('./HeroAccessoriesShowcase')
-  return { default: mod.HeroAccessoriesShowcase }
-})
+import { HeroAccessoriesShowcase } from './HeroAccessoriesShowcase'
 
 export function Hero() {
   const { settings } = useStore()
@@ -50,9 +46,7 @@ export function Hero() {
             {settings.hero_image_url ? (
               <img src={settings.hero_image_url} alt="" width={900} height={1100} fetchPriority="high" />
             ) : (
-              <Suspense fallback={null}>
-                <HeroAccessoriesShowcase />
-              </Suspense>
+              <HeroAccessoriesShowcase />
             )}
             <span className="hero-frame__glow" aria-hidden />
           </div>
@@ -155,10 +149,7 @@ export function Hero() {
           object-fit: cover;
         }
         .hero-frame.is-showcase {
-          background:
-            radial-gradient(circle at 40% 30%, var(--color-primary-soft), transparent 55%),
-            radial-gradient(circle at 72% 68%, var(--color-gold-soft), transparent 50%),
-            linear-gradient(165deg, var(--color-surface-elevated), var(--color-primary-soft) 78%, var(--color-surface));
+          background: var(--color-surface-elevated);
         }
         .hero-frame__glow {
           position: absolute;
@@ -166,6 +157,7 @@ export function Hero() {
           height: 36%;
           background: radial-gradient(ellipse at center, var(--color-primary-glow), transparent 72%);
           pointer-events: none;
+          z-index: 1;
         }
       `}</style>
     </section>
