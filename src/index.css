@@ -61,9 +61,9 @@
   --radius-sm: 8px;
   --radius-md: 16px;
   --radius-lg: 24px;
-  --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Amiri', 'Plus Jakarta Sans', Georgia, serif;
   --font-display: 'Amiri', 'Playfair Display', Georgia, serif;
-  --font-ui: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-ui: 'Amiri', 'Plus Jakarta Sans', Georgia, serif;
   --header-h: 68px;
   --max-w: 1180px;
   --transition: 220ms ease;
@@ -76,9 +76,9 @@ html[lang='en'] {
 }
 
 html[lang='ar'] {
-  --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-body: 'Amiri', Georgia, serif;
   --font-display: 'Amiri', Georgia, serif;
-  --font-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-ui: 'Amiri', Georgia, serif;
 }
 
 *,
@@ -106,10 +106,14 @@ body {
   color: var(--color-text);
   background: var(--grad-page);
   background-attachment: fixed;
-  line-height: 1.7;
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   transition: background-color var(--transition), color var(--transition);
+}
+
+html[lang='ar'] body {
+  line-height: 1.85;
 }
 
 img {
@@ -159,10 +163,12 @@ html[lang='ar'] h1,
 html[lang='ar'] h2,
 html[lang='ar'] h3,
 html[lang='ar'] h4 {
+  font-family: 'Amiri', Georgia, serif;
   letter-spacing: 0;
   word-spacing: 0.02em;
-  line-height: 1.45;
+  line-height: 1.75;
   font-weight: 700;
+  overflow: visible;
 }
 
 html[lang='ar'] body,
@@ -172,13 +178,25 @@ html[lang='ar'] label,
 html[lang='ar'] button,
 html[lang='ar'] input,
 html[lang='ar'] textarea,
-html[lang='ar'] select {
+html[lang='ar'] select,
+html[lang='ar'] a,
+html[lang='ar'] span {
+  font-family: 'Amiri', Georgia, serif;
   letter-spacing: 0;
   word-spacing: 0.01em;
 }
 
 html[lang='ar'] p {
-  line-height: 1.85;
+  line-height: 1.9;
+}
+
+html[lang='ar'] .btn,
+html[lang='ar'] .tabular,
+html[lang='ar'] .section-eyebrow,
+html[lang='ar'] .nav-link,
+html[lang='ar'] .input {
+  font-family: 'Amiri', Georgia, serif;
+  line-height: 1.75;
 }
 
 p {

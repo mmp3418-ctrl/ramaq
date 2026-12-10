@@ -1,10 +1,14 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
+import { lazy, Suspense, useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
 import { pickLocalized } from '../../lib/normalize'
-import { HeroAccessoriesShowcase } from './HeroAccessoriesShowcase'
+
+const HeroAccessoriesShowcase = lazy(async () => {
+  const mod = await import('./HeroAccessoriesShowcase')
+  return { default: mod.HeroAccessoriesShowcase }
+})
 
 export function Hero() {
   const { settings } = useStore()
@@ -46,7 +50,9 @@ export function Hero() {
             {settings.hero_image_url ? (
               <img src={settings.hero_image_url} alt="" width={900} height={1100} fetchPriority="high" />
             ) : (
-              <HeroAccessoriesShowcase />
+              <Suspense fallback={null}>
+                <HeroAccessoriesShowcase />
+              </Suspense>
             )}
             <span className="hero-frame__glow" aria-hidden />
           </div>
@@ -55,16 +61,15 @@ export function Hero() {
 
       <style>{`
         .hero {
-          padding: 1.25rem 0 0.5rem;
+          padding: 1.1rem 0 0.35rem;
           overflow: hidden;
         }
         .hero-panel {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 1.5rem;
-          margin-inline: 1rem;
-          padding: 1.5rem 1.15rem 1.75rem;
-          border-radius: calc(var(--radius-lg) + 4px);
+          gap: 1.35rem;
+          padding: 1.35rem 1.1rem 1.5rem;
+          border-radius: calc(var(--radius-lg) + 2px);
           background: var(--grad-hero);
           border: 1px solid var(--color-border);
           box-shadow: var(--shadow-soft);
@@ -75,65 +80,74 @@ export function Hero() {
         }
         @media (min-width: 900px) {
           .hero-panel {
-            grid-template-columns: 1.05fr 0.95fr;
+            grid-template-columns: 1.2fr 0.8fr;
             align-items: center;
-            gap: 2rem;
-            padding: 2.5rem 2.25rem;
-            min-height: min(70vh, 640px);
+            gap: 1.75rem;
+            padding: 2.1rem 2rem;
+            min-height: min(58vh, 520px);
           }
         }
         .hero-content {
           display: flex;
           flex-direction: column;
-          gap: 1rem;
+          gap: 0.95rem;
           min-width: 0;
         }
         .hero-kicker {
           font-family: var(--font-ui);
-          font-size: 0.78rem;
-          font-weight: 800;
+          font-size: 0.82rem;
+          font-weight: 700;
           letter-spacing: 0;
           color: var(--color-primary);
         }
         .hero-content h1 {
-          font-size: clamp(2.15rem, 5vw, 3.45rem);
-          max-width: 12ch;
-          line-height: 1.2;
+          font-size: clamp(1.95rem, 4.4vw, 3.05rem);
+          max-width: 14ch;
+          line-height: 1.35;
         }
         .hero-sub {
           color: var(--color-text-muted);
-          max-width: 38ch;
-          font-size: 1.05rem;
-          line-height: 1.8;
+          max-width: 40ch;
+          font-size: 1.02rem;
+          line-height: 1.85;
         }
         .hero-actions {
           display: flex;
           flex-wrap: wrap;
           align-items: center;
           gap: 0.85rem 1.15rem;
-          margin-top: 0.35rem;
+          margin-top: 0.2rem;
         }
         .hero-link {
           font-family: var(--font-ui);
-          font-weight: 800;
-          font-size: 0.9rem;
+          font-weight: 700;
+          font-size: 0.92rem;
           color: var(--color-primary-deeper);
           border-bottom: 1px solid currentColor;
           padding-bottom: 2px;
         }
         .hero-visual {
           min-width: 0;
+          display: flex;
+          justify-content: center;
         }
         .hero-frame {
           position: relative;
           aspect-ratio: 4 / 5;
-          max-width: 480px;
+          width: min(100%, 280px);
+          max-width: 280px;
           margin-inline: auto;
-          border-radius: 28% 28% 18px 18px / 22% 22% 18px 18px;
+          border-radius: 34% 34% 16px 16px / 26% 26% 16px 16px;
           overflow: hidden;
           background: var(--color-surface-muted);
           border: 1px solid var(--color-border);
-          box-shadow: var(--shadow-hover);
+          box-shadow: var(--shadow-soft);
+        }
+        @media (min-width: 900px) {
+          .hero-frame {
+            width: min(100%, 320px);
+            max-width: 320px;
+          }
         }
         .hero-frame img {
           width: 100%;
@@ -142,15 +156,15 @@ export function Hero() {
         }
         .hero-frame.is-showcase {
           background:
-            radial-gradient(circle at 38% 28%, var(--color-primary-soft), transparent 52%),
-            radial-gradient(circle at 70% 70%, var(--color-gold-soft), transparent 48%),
-            linear-gradient(165deg, var(--color-surface-elevated), var(--color-primary-soft) 70%, var(--color-surface));
+            radial-gradient(circle at 40% 30%, var(--color-primary-soft), transparent 55%),
+            radial-gradient(circle at 72% 68%, var(--color-gold-soft), transparent 50%),
+            linear-gradient(165deg, var(--color-surface-elevated), var(--color-primary-soft) 78%, var(--color-surface));
         }
         .hero-frame__glow {
           position: absolute;
-          inset: auto -10% -18% -10%;
-          height: 45%;
-          background: radial-gradient(ellipse at center, var(--color-primary-glow), transparent 70%);
+          inset: auto -8% -14% -8%;
+          height: 36%;
+          background: radial-gradient(ellipse at center, var(--color-primary-glow), transparent 72%);
           pointer-events: none;
         }
       `}</style>

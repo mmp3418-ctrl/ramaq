@@ -249,3 +249,41 @@ function cryptoRandom(): string {
     return `zone_${Date.now()}`
   }
 }
+
+const CLEANUP_FLAG = 'ramaq_orders_cleanup_day'
+
+/** Delete orders older than 30 days. Safe no-op on failure / offline. */
+export async function cleanupOldOrders(retentionDays = 30): Promise<number> {
+  if (!supabase) return 0
+
+  try {
+    const dayKey = new Date().toISOString().slice(0, 10)
+    try {
+      if (localStorage.getItem(CLEANUP_FLAG) === dayKey) return 0
+    } catch {
+      /* ignore storage */
+    }
+
+    const cutoff = new Date()
+    cutoff.setUTCDate(cutoff.getUTCDate() - Math.max(1, retentionDays))
+    const iso = cutoff.toISOString()
+
+    const { data, error } = await supabase
+      .from('orders')
+      .delete()
+      .lt('created_at', iso)
+      .select('id')
+
+    if (error) return 0
+
+    try {
+      localStorage.setItem(CLEANUP_FLAG, dayKey)
+    } catch {
+      /* ignore */
+    }
+
+    return Array.isArray(data) ? data.length : 0
+  } catch {
+    return 0
+  }
+}

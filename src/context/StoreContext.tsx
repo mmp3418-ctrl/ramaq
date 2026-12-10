@@ -19,7 +19,7 @@ import {
   normalizeSettings,
   normalizeSocial,
 } from '../lib/normalize'
-import { normalizeZone } from '../lib/orders'
+import { cleanupOldOrders, normalizeZone } from '../lib/orders'
 import { supabase } from '../lib/supabase'
 import type {
   LibyaDeliveryZone,
@@ -224,6 +224,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh()
+    void cleanupOldOrders(30)
   }, [refresh])
 
   // Refresh when the tab/window regains focus so dashboard edits appear promptly
