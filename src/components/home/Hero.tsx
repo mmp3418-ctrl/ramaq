@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
 import { pickLocalized } from '../../lib/normalize'
+import { HeroAccessoriesShowcase } from './HeroAccessoriesShowcase'
 
 export function Hero() {
   const { settings } = useStore()
@@ -41,10 +42,12 @@ export function Hero() {
         </div>
 
         <div className="hero-visual animate-in-delay">
-          <div className={`hero-frame ${settings.hero_image_url ? '' : 'is-empty'}`}>
+          <div className={`hero-frame ${settings.hero_image_url ? '' : 'is-showcase'}`}>
             {settings.hero_image_url ? (
               <img src={settings.hero_image_url} alt="" width={900} height={1100} fetchPriority="high" />
-            ) : null}
+            ) : (
+              <HeroAccessoriesShowcase />
+            )}
             <span className="hero-frame__glow" aria-hidden />
           </div>
         </div>
@@ -89,8 +92,7 @@ export function Hero() {
           font-family: var(--font-ui);
           font-size: 0.78rem;
           font-weight: 800;
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
+          letter-spacing: 0;
           color: var(--color-primary);
         }
         .hero-content h1 {
@@ -138,10 +140,11 @@ export function Hero() {
           height: 100%;
           object-fit: cover;
         }
-        .hero-frame.is-empty {
+        .hero-frame.is-showcase {
           background:
-            radial-gradient(circle at 35% 30%, var(--color-primary-soft), transparent 55%),
-            linear-gradient(160deg, var(--color-primary-soft), var(--color-surface));
+            radial-gradient(circle at 38% 28%, var(--color-primary-soft), transparent 52%),
+            radial-gradient(circle at 70% 70%, var(--color-gold-soft), transparent 48%),
+            linear-gradient(165deg, var(--color-surface-elevated), var(--color-primary-soft) 70%, var(--color-surface));
         }
         .hero-frame__glow {
           position: absolute;

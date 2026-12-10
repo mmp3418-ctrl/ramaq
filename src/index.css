@@ -61,9 +61,9 @@
   --radius-sm: 8px;
   --radius-md: 16px;
   --radius-lg: 24px;
-  --font-body: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-display: 'Aref Ruqaa', 'Amiri', 'Playfair Display', Georgia, serif;
-  --font-ui: 'Cairo', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Amiri', 'Playfair Display', Georgia, serif;
+  --font-ui: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans', system-ui, sans-serif;
   --header-h: 68px;
   --max-w: 1180px;
   --transition: 220ms ease;
@@ -76,9 +76,9 @@ html[lang='en'] {
 }
 
 html[lang='ar'] {
-  --font-body: 'Cairo', system-ui, sans-serif;
-  --font-display: 'Aref Ruqaa', 'Amiri', Georgia, serif;
-  --font-ui: 'Cairo', system-ui, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-display: 'Amiri', Georgia, serif;
+  --font-ui: 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
 
 *,
@@ -150,9 +150,35 @@ h3,
 h4 {
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.35;
   margin: 0;
   letter-spacing: 0.01em;
+}
+
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3,
+html[lang='ar'] h4 {
+  letter-spacing: 0;
+  word-spacing: 0.02em;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+html[lang='ar'] body,
+html[lang='ar'] p,
+html[lang='ar'] li,
+html[lang='ar'] label,
+html[lang='ar'] button,
+html[lang='ar'] input,
+html[lang='ar'] textarea,
+html[lang='ar'] select {
+  letter-spacing: 0;
+  word-spacing: 0.01em;
+}
+
+html[lang='ar'] p {
+  line-height: 1.85;
 }
 
 p {

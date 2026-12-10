@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Truck, RotateCcw, ShieldCheck } from 'lucide-react'
+import { Truck, ShieldCheck, Gem } from 'lucide-react'
 import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
@@ -95,7 +95,7 @@ export function Footer() {
 
         <div className="footer-perks">
           <div className="perk"><Truck size={18} /><span>{t('freeShipping')}</span></div>
-          <div className="perk"><RotateCcw size={18} /><span>{t('returns')}</span></div>
+          <div className="perk"><Gem size={18} /><span>{t('expert')}</span></div>
           <div className="perk"><ShieldCheck size={18} /><span>{t('secureOrder')}</span></div>
         </div>
       </div>
