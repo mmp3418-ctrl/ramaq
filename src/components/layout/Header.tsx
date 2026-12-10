@@ -1,18 +1,15 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Search, User, Heart, ShoppingBag, Menu, X, Sun, Moon, Languages } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { Link, NavLink } from 'react-router-dom'
+import { ShoppingBag, Menu, X, Sun, Moon, Languages } from 'lucide-react'
+import { useState } from 'react'
 import { useCart } from '../../context/CartContext'
 import { useLocale } from '../../context/LocaleContext'
 import { useTheme } from '../../context/ThemeContext'
 
 export function Header() {
-  const { itemCount, wishlist } = useCart()
+  const { itemCount } = useCart()
   const { t, locale, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [q, setQ] = useState('')
-  const navigate = useNavigate()
 
   const NAV = [
     { to: '/', label: t('navHome') },
@@ -20,17 +17,6 @@ export function Header() {
     { to: '/about', label: t('navAbout') },
     { to: '/contact', label: t('navContact') },
   ]
-
-  const submitSearch = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault()
-      const term = q.trim()
-      navigate(term ? `/products?q=${encodeURIComponent(term)}` : '/products')
-      setSearchOpen(false)
-      setMobileOpen(false)
-    },
-    [q, navigate],
-  )
 
   return (
     <header className="site-header">
@@ -71,40 +57,13 @@ export function Header() {
           >
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
-          <button type="button" className="icon-btn" aria-label={t('search')} onClick={() => setSearchOpen((v) => !v)}>
-            <Search size={18} />
-            <span className="icon-label">{t('search')}</span>
-          </button>
-          <Link to="/contact" className="icon-btn desktop-only" aria-label={t('account')}>
-            <User size={18} />
-            <span className="icon-label">{t('account')}</span>
-          </Link>
-          <button type="button" className="icon-btn desktop-only" aria-label={`${t('wishlist')} ${wishlist.length}`}>
-            <Heart size={18} />
-            <span className="icon-label">{t('wishlist')}</span>
-          </button>
-          <Link to="/cart" className="icon-btn" aria-label={`${t('cart')} ${itemCount}`}>
+          <Link to="/cart" className="icon-btn cart-btn" aria-label={`${t('cart')} ${itemCount}`}>
             <ShoppingBag size={18} />
-            <span className="icon-label">{t('cart')} ({itemCount})</span>
+            <span className="icon-label">{t('cart')}</span>
+            {itemCount > 0 ? <span className="cart-count tabular">{itemCount}</span> : null}
           </Link>
         </div>
       </div>
-
-      {searchOpen && (
-        <div className="search-bar">
-          <form className="container search-form" onSubmit={submitSearch}>
-            <input
-              className="input"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchProducts')}
-              autoFocus
-            />
-            <button type="submit" className="btn btn-primary">{t('search')}</button>
-          </form>
-        </div>
-      )}
 
       {mobileOpen && (
         <nav className="nav-mobile" aria-label="mobile">
@@ -118,6 +77,9 @@ export function Header() {
               {n.label}
             </NavLink>
           ))}
+          <Link to="/cart" className="nav-mobile-link" onClick={() => setMobileOpen(false)}>
+            {t('cart')} ({itemCount})
+          </Link>
         </nav>
       )}
 
@@ -127,56 +89,70 @@ export function Header() {
           top: 0;
           z-index: 50;
           background: var(--header-bg);
-          backdrop-filter: blur(12px);
+          backdrop-filter: blur(14px);
           border-bottom: 1px solid var(--color-border);
         }
         .header-inner {
           min-height: var(--header-h);
           display: grid;
-          grid-template-columns: auto 1fr auto;
+          grid-template-columns: 44px minmax(0, 1fr) auto;
           align-items: center;
-          gap: 0.5rem;
+          gap: 0.35rem;
+          width: 100%;
+          max-width: 100%;
         }
-        @media (min-width: 960px) {
+        @media (min-width: 900px) {
           .header-inner {
-            grid-template-columns: 1fr auto 1fr;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            gap: 1rem;
           }
         }
         .brand {
           display: inline-flex;
           align-items: baseline;
-          gap: 0.4rem;
+          justify-content: center;
+          gap: 0.35rem;
           justify-self: center;
           font-family: var(--font-display);
           white-space: nowrap;
+          min-width: 0;
+          max-width: 100%;
         }
         .brand-ar {
-          font-size: 1.45rem;
+          font-size: clamp(1.2rem, 3.5vw, 1.55rem);
           font-weight: 700;
           color: var(--color-primary-deeper);
         }
-        .brand-sep { color: var(--color-border-strong); font-size: 1rem; }
+        .brand-sep {
+          color: var(--color-border-strong);
+          font-size: 0.95rem;
+        }
         .brand-en {
-          font-size: 0.82rem;
-          letter-spacing: 0.2em;
-          font-weight: 700;
+          font-family: 'Cormorant Garamond', var(--font-display);
+          font-size: clamp(0.72rem, 2vw, 0.88rem);
+          letter-spacing: 0.18em;
+          font-weight: 600;
           color: var(--color-text-muted);
         }
         .nav-desktop {
           display: none;
-          gap: 1rem;
+          gap: 0.15rem 1rem;
           align-items: center;
+          flex-wrap: wrap;
+          min-width: 0;
         }
-        @media (min-width: 960px) {
+        @media (min-width: 900px) {
           .nav-desktop { display: flex; }
           .mobile-only { display: none !important; }
         }
         .nav-link {
-          font-size: 0.8rem;
+          font-family: var(--font-ui);
+          font-size: 0.82rem;
           font-weight: 700;
           color: var(--color-text-muted);
-          padding: 0.35rem 0;
+          padding: 0.4rem 0.1rem;
           border-bottom: 2px solid transparent;
+          white-space: nowrap;
         }
         .nav-link:hover,
         .nav-link.is-active {
@@ -186,51 +162,66 @@ export function Header() {
         .header-actions {
           display: flex;
           align-items: center;
-          gap: 0.15rem;
+          gap: 0.1rem;
           justify-self: end;
+          flex-shrink: 0;
         }
         .icon-btn {
           display: inline-flex;
           align-items: center;
-          gap: 0.3rem;
+          justify-content: center;
+          gap: 0.28rem;
           min-height: 40px;
           min-width: 40px;
-          padding: 0.35rem 0.4rem;
+          padding: 0.35rem;
           color: var(--color-text);
           border-radius: var(--radius-sm);
+          position: relative;
+          font-family: var(--font-ui);
         }
-        .icon-btn:hover { background: var(--color-primary-soft); color: var(--color-primary-deeper); }
+        .icon-btn:hover {
+          background: var(--color-primary-soft);
+          color: var(--color-primary-deeper);
+        }
         .icon-label {
           display: none;
-          font-size: 0.68rem;
+          font-size: 0.7rem;
           font-weight: 700;
         }
-        @media (min-width: 1180px) {
+        @media (min-width: 1100px) {
           .icon-label { display: inline; }
+          .icon-btn { padding-inline: 0.55rem; }
         }
-        .desktop-only { display: none; }
-        @media (min-width: 960px) {
-          .desktop-only { display: inline-flex; }
+        .cart-count {
+          position: absolute;
+          top: 4px;
+          inset-inline-end: 4px;
+          min-width: 16px;
+          height: 16px;
+          padding-inline: 4px;
+          border-radius: 999px;
+          background: var(--color-primary);
+          color: #fff;
+          font-size: 0.65rem;
+          font-weight: 800;
+          display: grid;
+          place-items: center;
+          line-height: 1;
         }
-        .search-bar {
-          border-top: 1px solid var(--color-border);
-          background: var(--color-surface);
-          padding: 0.75rem 0;
-        }
-        .search-form { display: flex; gap: 0.5rem; }
         .nav-mobile {
           display: flex;
           flex-direction: column;
           border-top: 1px solid var(--color-border);
           background: var(--color-surface-elevated);
-          padding: 0.5rem 1rem 1rem;
+          padding: 0.35rem 1rem 1rem;
         }
-        @media (min-width: 960px) {
+        @media (min-width: 900px) {
           .nav-mobile { display: none; }
         }
         .nav-mobile-link {
-          padding: 0.85rem 0.25rem;
+          padding: 0.9rem 0.25rem;
           border-bottom: 1px solid var(--color-border);
+          font-family: var(--font-ui);
           font-weight: 700;
         }
         .nav-mobile-link.is-active { color: var(--color-primary); }

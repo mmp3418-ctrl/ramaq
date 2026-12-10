@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { isPromoCurrentlyValid } from '../lib/discounts'
 import { DEFAULT_LOYALTY, normalizeLoyaltySettings } from '../lib/loyalty'
 import {
   CONTACT_DEFAULTS,
@@ -38,6 +39,7 @@ interface StoreState {
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
+  invalidatePromo: (promoId: string) => void
 }
 
 const StoreContext = createContext<StoreState | null>(null)
@@ -103,7 +105,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
       const promoRows = asRows(codesRes.data)
         .map(normalizePromo)
-        .filter((p) => p.is_active && p.code)
+        .filter((p) => p.code && isPromoCurrentlyValid(p))
       setPromos(promoRows)
 
       const socialRows = asRows(socialRes.data)
@@ -138,6 +140,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void refresh()
   }, [refresh])
 
+  const invalidatePromo = useCallback((promoId: string) => {
+    setPromos((prev) => prev.filter((p) => p.id !== promoId))
+  }, [])
+
   const categories = useMemo(() => {
     const set = new Set<string>()
     products.forEach((p) => {
@@ -158,8 +164,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       refresh,
+      invalidatePromo,
     }),
-    [products, offers, promos, socialLinks, loyalty, settings, categories, loading, error, refresh],
+    [
+      products,
+      offers,
+      promos,
+      socialLinks,
+      loyalty,
+      settings,
+      categories,
+      loading,
+      error,
+      refresh,
+      invalidatePromo,
+    ],
   )
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

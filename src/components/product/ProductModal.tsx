@@ -5,7 +5,13 @@ import { useNavigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
-import { canRedeem, getBalance } from '../../lib/loyalty'
+import {
+  canRedeem,
+  getBalance,
+  pointsFromOrder,
+  savePhone,
+  settleOrderLoyalty,
+} from '../../lib/loyalty'
 import { formatMoney } from '../../lib/money'
 import { pickLocalized } from '../../lib/normalize'
 import { buildDirectOrderMessage, openWhatsApp } from '../../lib/whatsapp'
@@ -73,7 +79,7 @@ export function ProductModal({ product, onClose }: Props) {
   const loyaltyPreview = useMemo(() => {
     if (!product) return null
     const balance = directPhone ? getBalance(directPhone) : 0
-    const earn = Math.floor((product.price_cents * qty) / 100) * loyalty.points_per_dinar
+    const earn = pointsFromOrder(product.price_cents * qty, loyalty)
     return {
       balance,
       earn,
@@ -96,10 +102,21 @@ export function ProductModal({ product, onClose }: Props) {
     navigate('/cart')
   }, [product, optionsReady, addItem, name, qty, selected, onClose, navigate])
 
-  const handleDirect = useCallback(() => {
+  const handleDirect = useCallback(async () => {
     if (!product || !optionsReady || submitting) return
     setSubmitting(true)
     try {
+      const phone = directPhone.trim()
+      if (phone) savePhone(phone)
+      const totalCents = product.price_cents * qty
+      if (phone) {
+        await settleOrderLoyalty({
+          phone,
+          totalCents,
+          settings: loyalty,
+          redeem: false,
+        })
+      }
       openWhatsApp(
         buildDirectOrderMessage({
           item: {
@@ -112,7 +129,7 @@ export function ProductModal({ product, onClose }: Props) {
           },
           customer: {
             name: directName,
-            phone: directPhone || settings.whatsapp,
+            phone: phone || settings.whatsapp,
           },
         }),
         settings.whatsapp,
@@ -121,7 +138,19 @@ export function ProductModal({ product, onClose }: Props) {
     } finally {
       setSubmitting(false)
     }
-  }, [product, optionsReady, submitting, name, qty, selected, directName, directPhone, settings.whatsapp, onClose])
+  }, [
+    product,
+    optionsReady,
+    submitting,
+    name,
+    qty,
+    selected,
+    directName,
+    directPhone,
+    settings.whatsapp,
+    loyalty,
+    onClose,
+  ])
 
   if (!product) return null
 

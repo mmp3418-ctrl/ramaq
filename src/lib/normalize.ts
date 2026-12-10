@@ -127,6 +127,11 @@ export function normalizePromo(row: Record<string, unknown>): PromoCode {
     discount_type,
     discount_value,
     is_active: bool(row.is_active ?? row.active, true),
+    is_published: bool(row.is_published ?? row.published, true),
+    is_used: bool(row.is_used ?? row.used, false),
+    expires_at: row.expires_at ? str(row.expires_at) : null,
+    used_at: row.used_at ? str(row.used_at) : null,
+    used_by_phone: row.used_by_phone ? str(row.used_by_phone) : null,
     min_order_cents,
   }
 }
@@ -173,6 +178,11 @@ export function emptySettings(): SiteSettings {
     announcement: '',
     announcement_ar: '',
     announcement_en: '',
+    maintenance_mode: false,
+    maintenance_title_ar: '',
+    maintenance_title_en: '',
+    maintenance_message_ar: '',
+    maintenance_message_en: '',
   }
 }
 
@@ -181,10 +191,15 @@ export function normalizeSettings(row: Record<string, unknown> | null): SiteSett
   if (!row) return base
   const merged = { ...base }
   for (const key of Object.keys(base) as (keyof SiteSettings)[]) {
+    if (key === 'maintenance_mode') continue
     if (row[key] != null && str(row[key])) {
-      ;(merged as Record<string, string>)[key] = str(row[key])
+      ;(merged as unknown as Record<string, string>)[key] = str(row[key])
     }
   }
+  merged.maintenance_mode = bool(
+    row.maintenance_mode ?? row.is_maintenance ?? row.development_mode,
+    false,
+  )
   // Common alternate column names from dashboards
   if (row.whatsapp_number) merged.whatsapp = str(row.whatsapp_number)
   if (row.phone_number) merged.phone = str(row.phone_number)
@@ -194,6 +209,14 @@ export function normalizeSettings(row: Record<string, unknown> | null): SiteSett
   if (row.about_text) merged.about_body = str(row.about_text)
   if (row.about_text_ar) merged.about_body_ar = str(row.about_text_ar)
   if (row.about_text_en) merged.about_body_en = str(row.about_text_en)
+  if (row.maintenance_title) {
+    merged.maintenance_title_ar = str(row.maintenance_title_ar || row.maintenance_title)
+    merged.maintenance_title_en = str(row.maintenance_title_en || row.maintenance_title)
+  }
+  if (row.maintenance_message) {
+    merged.maintenance_message_ar = str(row.maintenance_message_ar || row.maintenance_message)
+    merged.maintenance_message_en = str(row.maintenance_message_en || row.maintenance_message)
+  }
   if (!merged.whatsapp) merged.whatsapp = CONTACT_DEFAULTS.whatsapp
   if (!merged.phone) merged.phone = CONTACT_DEFAULTS.phone
   if (!merged.facebook) merged.facebook = CONTACT_DEFAULTS.facebook

@@ -52,11 +52,19 @@ export interface PromoCode {
   /** percent: 0–100; fixed: minor units (cents) */
   discount_value: number
   is_active: boolean
+  is_published: boolean
+  is_used: boolean
+  expires_at: string | null
+  used_at: string | null
+  used_by_phone: string | null
   min_order_cents: number
 }
 
 export interface LoyaltySettings {
+  /** @deprecated prefer points_per_10_lyd */
   points_per_dinar: number
+  /** Points earned per 10 LYD of paid order total */
+  points_per_10_lyd: number
   min_redeem_points: number
   /** LYD value granted per 100 redeemed points */
   lyd_per_100_points: number
@@ -97,6 +105,11 @@ export interface SiteSettings {
   announcement: string
   announcement_ar: string
   announcement_en: string
+  maintenance_mode: boolean
+  maintenance_title_ar: string
+  maintenance_title_en: string
+  maintenance_message_ar: string
+  maintenance_message_en: string
 }
 
 export interface CartItem {

@@ -1,60 +1,78 @@
 :root,
 [data-theme='light'] {
   --color-primary: #678C7B;
-  --color-primary-dark: #547566;
-  --color-primary-deeper: #3F5F52;
-  --color-primary-soft: #DCE8E2;
-  --color-primary-glow: rgba(103, 140, 123, 0.22);
+  --color-primary-dark: #4F7363;
+  --color-primary-deeper: #35584A;
+  --color-primary-soft: #D7E8DF;
+  --color-primary-glow: rgba(103, 140, 123, 0.28);
   --color-secondary: #FFFFFF;
-  --color-surface: #F4F9F6;
+  --color-surface: #F3F8F5;
   --color-surface-elevated: #FFFFFF;
-  --color-surface-muted: #E8F1EC;
-  --color-border: #D5E3DB;
-  --color-border-strong: #B7C9BF;
-  --color-text: #152821;
-  --color-text-muted: #4F675C;
+  --color-surface-muted: #E4EFE9;
+  --color-border: #C9DCD2;
+  --color-border-strong: #A8C2B4;
+  --color-text: #12241D;
+  --color-text-muted: #456257;
   --color-danger: #C04545;
-  --color-gold: #C9A46B;
-  --color-gold-soft: #F0E2C8;
-  --shadow-soft: 0 10px 30px rgba(21, 40, 33, 0.08);
-  --shadow-hover: 0 16px 36px rgba(21, 40, 33, 0.14);
-  --announce-fg: #FFFFFF;
-  --header-bg: rgba(255, 255, 255, 0.92);
+  --color-gold: #C4A05E;
+  --color-gold-soft: #F3E6CC;
+  --color-ivory: #FBF8F2;
+  --shadow-soft: 0 10px 28px rgba(18, 36, 29, 0.09);
+  --shadow-hover: 0 18px 40px rgba(18, 36, 29, 0.16);
+  --header-bg: rgba(255, 255, 255, 0.94);
+  --home-glow-a: rgba(103, 140, 123, 0.18);
+  --home-glow-b: rgba(196, 160, 94, 0.12);
+  --pattern-stroke: rgba(103, 140, 123, 0.07);
 }
 
 [data-theme='dark'] {
-  --color-primary: #7FA894;
+  --color-primary: #81AB97;
   --color-primary-dark: #6B9682;
-  --color-primary-deeper: #A7C4B5;
+  --color-primary-deeper: #B6D2C4;
   --color-primary-soft: #24362E;
-  --color-primary-glow: rgba(127, 168, 148, 0.28);
-  --color-secondary: #121A17;
-  --color-surface: #1A2420;
-  --color-surface-elevated: #22302A;
-  --color-surface-muted: #1E2B26;
-  --color-border: #2F4239;
-  --color-border-strong: #456054;
-  --color-text: #EEF5F1;
-  --color-text-muted: #A7B8AF;
+  --color-primary-glow: rgba(129, 171, 151, 0.32);
+  --color-secondary: #101815;
+  --color-surface: #17211D;
+  --color-surface-elevated: #1F2C27;
+  --color-surface-muted: #1A2621;
+  --color-border: #31453C;
+  --color-border-strong: #4A6659;
+  --color-text: #F1F7F4;
+  --color-text-muted: #A9BDB3;
   --color-danger: #E07272;
   --color-gold: #D4B57A;
   --color-gold-soft: #3A3428;
-  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.45);
-  --announce-fg: #121A17;
-  --header-bg: rgba(18, 26, 23, 0.94);
+  --color-ivory: #15201C;
+  --shadow-soft: 0 10px 28px rgba(0, 0, 0, 0.38);
+  --shadow-hover: 0 18px 42px rgba(0, 0, 0, 0.5);
+  --header-bg: rgba(16, 24, 21, 0.94);
+  --home-glow-a: rgba(129, 171, 151, 0.16);
+  --home-glow-b: rgba(212, 181, 122, 0.08);
+  --pattern-stroke: rgba(182, 210, 196, 0.06);
 }
 
 :root {
   --radius-sm: 8px;
   --radius-md: 14px;
   --radius-lg: 22px;
-  --font-body: 'Cairo', system-ui, sans-serif;
-  --font-display: 'Noto Naskh Arabic', 'Cairo', serif;
-  --header-h: 72px;
-  --announce-h: 38px;
-  --max-w: 1200px;
-  --transition: 200ms ease;
+  --font-body: 'Tajawal', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Amiri', 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Plus Jakarta Sans', 'Tajawal', system-ui, sans-serif;
+  --header-h: 68px;
+  --max-w: 1180px;
+  --transition: 220ms ease;
+}
+
+html[lang='en'] {
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+html[lang='ar'] {
+  --font-body: 'Tajawal', system-ui, sans-serif;
+  --font-display: 'Amiri', Georgia, serif;
+  --font-ui: 'Tajawal', system-ui, sans-serif;
 }
 
 *,
@@ -124,9 +142,10 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
   margin: 0;
+  letter-spacing: 0.01em;
 }
 
 p {
@@ -135,6 +154,7 @@ p {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+  font-family: var(--font-ui);
 }
 
 .container {
@@ -175,6 +195,7 @@ p {
   min-height: 44px;
   padding: 0.7rem 1.4rem;
   border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
   font-weight: 700;
   letter-spacing: 0.02em;
   transition: background var(--transition), color var(--transition), border-color var(--transition),
@@ -189,7 +210,7 @@ p {
 .btn-primary {
   background: var(--color-primary);
   color: #fff;
-  box-shadow: 0 8px 18px var(--color-primary-glow);
+  box-shadow: 0 10px 22px var(--color-primary-glow);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -219,6 +240,7 @@ p {
 
 .section {
   padding-block: 3.5rem;
+  position: relative;
 }
 
 @media (min-width: 768px) {
@@ -230,6 +252,7 @@ p {
 .section-eyebrow {
   display: block;
   text-align: center;
+  font-family: var(--font-ui);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -240,7 +263,7 @@ p {
 
 .section-title {
   text-align: center;
-  font-size: clamp(1.6rem, 3vw, 2.25rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.45rem);
   color: var(--color-text);
   margin-bottom: 2rem;
 }
@@ -253,6 +276,7 @@ p {
   border-radius: var(--radius-sm);
   background: var(--color-surface-elevated);
   outline: none;
+  font-family: var(--font-ui);
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 
@@ -267,6 +291,7 @@ p {
 
 .field-label {
   display: block;
+  font-family: var(--font-ui);
   font-size: 0.875rem;
   font-weight: 700;
   margin-bottom: 0.35rem;
@@ -288,8 +313,9 @@ p {
   display: grid;
   place-items: center;
   text-align: center;
-  font-size: 0.7rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.3;
   border: 2px solid var(--color-gold);
@@ -297,7 +323,37 @@ p {
 }
 
 [data-theme='dark'] .badge-seal {
-  color: #121A17;
+  color: #101815;
+}
+
+/* Accessories-inspired home atmosphere */
+.home-shell {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%, var(--home-glow-a), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 95% 15%, var(--home-glow-b), transparent 50%),
+    linear-gradient(180deg, var(--color-ivory) 0%, var(--color-surface) 38%, var(--color-secondary) 100%);
+  overflow: hidden;
+}
+
+.home-shell::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--pattern-stroke) 1px, transparent 0),
+    linear-gradient(135deg, transparent 48%, var(--pattern-stroke) 49.5%, transparent 51%);
+  background-size: 28px 28px, 64px 64px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent 92%);
+}
+
+.home-shell > * {
+  position: relative;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -313,7 +369,7 @@ p {
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -321,10 +377,23 @@ p {
   }
 }
 
+@keyframes softSheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 100% 50%;
+  }
+}
+
 .animate-in {
-  animation: fadeUp 0.55s ease both;
+  animation: fadeUp 0.6s ease both;
 }
 
 .animate-in-delay {
-  animation: fadeUp 0.65s ease 0.12s both;
+  animation: fadeUp 0.7s ease 0.12s both;
+}
+
+.reveal {
+  animation: fadeUp 0.65s ease both;
 }

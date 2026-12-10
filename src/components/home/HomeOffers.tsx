@@ -62,7 +62,7 @@ export function HomeOffers() {
 
       <style>{`
         .home-offers {
-          background: var(--color-secondary);
+          background: transparent;
         }
         .offers-grid {
           display: grid;

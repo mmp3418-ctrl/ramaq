@@ -1,5 +1,5 @@
 import { MessageCircle, Phone } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import { toWhatsAppDigits } from '../lib/phone'
@@ -23,11 +23,7 @@ function TikTokIcon() {
 export function Contact() {
   const { settings, socialLinks } = useStore()
   const { t } = useLocale()
-  const [name, setName] = useState('')
-  const [message, setMessage] = useState('')
-  const [sentHint, setSentHint] = useState(false)
-
-  const waLink = `https://wa.me/${toWhatsAppDigits(settings.whatsapp)}`
+  const waLink = `https://wa.me/${toWhatsAppDigits(settings.whatsapp || '0910594676')}`
 
   const extras = useMemo(
     () =>
@@ -37,174 +33,134 @@ export function Contact() {
     [socialLinks],
   )
 
-  const sendViaWhatsApp = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault()
-      const text = [
-        localeHeader(),
-        name.trim() ? `${t('fullName')}: ${name.trim()}` : '',
-        message.trim() ? `${t('message')}: ${message.trim()}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n')
-      window.open(`${waLink}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
-      setSentHint(true)
-    },
-    [name, message, waLink, t],
-  )
-
-  function localeHeader() {
-    return t('contactTitle')
-  }
-
   return (
     <div className="contact-page">
       <div className="container">
-        <header className="contact-hero">
+        <header className="contact-hero reveal">
           <span className="section-eyebrow">{t('contactEyebrow')}</span>
           <h1>{t('contactTitle')}</h1>
           <p>{t('contactBlurb')}</p>
         </header>
 
-        <div className="contact-grid">
-          <div className="contact-cards">
-            <a className="contact-card" href={`tel:${settings.phone}`}>
-              <Phone size={22} />
+        <div className="contact-cards">
+          <a className="contact-card" href={`tel:${settings.phone || '0910594676'}`}>
+            <span className="contact-card__icon"><Phone size={22} /></span>
+            <div>
+              <h2>{t('phone')}</h2>
+              <p className="tabular" dir="ltr">{settings.phone || '0910594676'}</p>
+            </div>
+          </a>
+          <a className="contact-card" href={waLink} target="_blank" rel="noopener noreferrer">
+            <span className="contact-card__icon"><MessageCircle size={22} /></span>
+            <div>
+              <h2>{t('whatsapp')}</h2>
+              <p>{t('directChat')}</p>
+            </div>
+          </a>
+          {settings.facebook && (
+            <a className="contact-card" href={settings.facebook} target="_blank" rel="noopener noreferrer">
+              <span className="contact-card__icon"><FacebookIcon /></span>
               <div>
-                <h2>{t('phone')}</h2>
-                <p className="tabular" dir="ltr">{settings.phone}</p>
+                <h2>{t('facebook')}</h2>
+                <p>{t('followUs')}</p>
               </div>
             </a>
-            <a className="contact-card" href={waLink} target="_blank" rel="noopener noreferrer">
-              <MessageCircle size={22} />
+          )}
+          {settings.tiktok && (
+            <a className="contact-card" href={settings.tiktok} target="_blank" rel="noopener noreferrer">
+              <span className="contact-card__icon"><TikTokIcon /></span>
               <div>
-                <h2>{t('whatsapp')}</h2>
-                <p>{t('directChat')}</p>
+                <h2>{t('tiktok')}</h2>
+                <p>@ramaq.shop</p>
               </div>
             </a>
-            {settings.facebook && (
-              <a className="contact-card" href={settings.facebook} target="_blank" rel="noopener noreferrer">
-                <FacebookIcon />
-                <div>
-                  <h2>{t('facebook')}</h2>
-                  <p>{t('followUs')}</p>
-                </div>
-              </a>
-            )}
-            {settings.tiktok && (
-              <a className="contact-card" href={settings.tiktok} target="_blank" rel="noopener noreferrer">
-                <TikTokIcon />
-                <div>
-                  <h2>{t('tiktok')}</h2>
-                  <p>@ramaq.shop</p>
-                </div>
-              </a>
-            )}
-            {extras.map((s) => (
-              <a key={s.id} className="contact-card" href={s.url} target="_blank" rel="noopener noreferrer">
-                <span className="dot" aria-hidden />
-                <div>
-                  <h2>{s.label || s.platform}</h2>
-                  <p>{t('followUs')}</p>
-                </div>
-              </a>
-            ))}
-          </div>
-
-          <form className="contact-form" onSubmit={sendViaWhatsApp}>
-            <h2>{t('sendMessage')}</h2>
-            <label className="field-label" htmlFor="contact-name">{t('fullName')}</label>
-            <input
-              id="contact-name"
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('yourName')}
-              required
-            />
-            <label className="field-label" htmlFor="contact-msg" style={{ marginTop: '0.75rem' }}>
-              {t('message')}
-            </label>
-            <textarea
-              id="contact-msg"
-              className="input"
-              rows={5}
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder={t('howHelp')}
-              required
-            />
-            <button type="submit" className="btn btn-primary" style={{ marginTop: '1rem', width: '100%' }}>
-              {t('sendWhatsApp')}
-            </button>
-            {sentHint && (
-              <p className="sent-hint" role="status">{t('waOpening')}</p>
-            )}
-          </form>
+          )}
+          {extras.map((s) => (
+            <a key={s.id} className="contact-card" href={s.url} target="_blank" rel="noopener noreferrer">
+              <span className="contact-card__icon"><span className="dot" aria-hidden /></span>
+              <div>
+                <h2>{s.label || s.platform}</h2>
+                <p>{t('followUs')}</p>
+              </div>
+            </a>
+          ))}
         </div>
       </div>
 
       <style>{`
         .contact-page {
-          padding-block: 2.5rem 4rem;
-          background: var(--color-surface);
+          padding-block: 2.75rem 4rem;
+          background:
+            radial-gradient(ellipse at top, var(--home-glow-a), transparent 50%),
+            var(--color-surface);
           min-height: 60vh;
         }
-        .contact-hero { text-align: center; margin-bottom: 2.5rem; }
-        .contact-hero h1 {
-          font-size: clamp(1.75rem, 3vw, 2.4rem);
-          margin-bottom: 0.5rem;
+        .contact-hero {
+          text-align: center;
+          margin-bottom: 2.5rem;
         }
-        .contact-hero p { color: var(--color-text-muted); }
-        .contact-grid {
+        .contact-hero h1 {
+          font-size: clamp(1.9rem, 3.4vw, 2.6rem);
+          margin-bottom: 0.55rem;
+        }
+        .contact-hero p {
+          color: var(--color-text-muted);
+          max-width: 40ch;
+          margin-inline: auto;
+        }
+        .contact-cards {
           display: grid;
           grid-template-columns: 1fr;
-          gap: 1.5rem;
+          gap: 0.9rem;
+          max-width: 720px;
+          margin-inline: auto;
         }
-        @media (min-width: 900px) {
-          .contact-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+        @media (min-width: 640px) {
+          .contact-cards {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
         }
-        .contact-cards { display: grid; gap: 0.75rem; }
         .contact-card {
-          display: flex; gap: 1rem; align-items: center;
-          padding: 1.1rem 1.2rem;
+          display: flex;
+          gap: 1rem;
+          align-items: center;
+          padding: 1.2rem 1.25rem;
           background: var(--color-surface-elevated);
           border: 1px solid var(--color-border);
           border-radius: var(--radius-md);
+          min-width: 0;
           transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
         }
         .contact-card:hover {
           border-color: var(--color-primary);
-          box-shadow: var(--shadow-soft);
-          transform: translateY(-2px);
+          box-shadow: var(--shadow-hover);
+          transform: translateY(-3px);
         }
-        .contact-card svg, .dot { color: var(--color-primary); flex-shrink: 0; }
+        .contact-card__icon {
+          width: 46px;
+          height: 46px;
+          border-radius: 50%;
+          background: var(--color-primary-soft);
+          color: var(--color-primary-deeper);
+          display: grid;
+          place-items: center;
+          flex-shrink: 0;
+        }
         .dot {
-          width: 20px; height: 20px; border-radius: 50%;
-          background: var(--color-primary); display: inline-block;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          background: currentColor;
+          display: block;
         }
         .contact-card h2 {
-          font-family: var(--font-body);
-          font-size: 0.95rem;
-          margin-bottom: 0.15rem;
+          font-family: var(--font-ui);
+          font-size: 0.98rem;
+          margin-bottom: 0.2rem;
         }
-        .contact-card p { color: var(--color-text-muted); font-size: 0.875rem; }
-        .contact-form {
-          background: var(--color-surface-elevated);
-          border: 1px solid var(--color-border);
-          border-radius: var(--radius-md);
-          padding: 1.5rem;
-        }
-        .contact-form h2 {
-          font-family: var(--font-body);
-          font-size: 1.15rem;
-          margin-bottom: 1rem;
-        }
-        .sent-hint {
-          margin-top: 0.75rem;
-          color: var(--color-primary);
+        .contact-card p {
+          color: var(--color-text-muted);
           font-size: 0.875rem;
-          font-weight: 700;
         }
       `}</style>
     </div>

@@ -137,6 +137,9 @@ export const messages = {
     increase: 'زيادة',
     remove: 'حذف',
     announcementDefault: 'مرحبًا بكم في رمق',
+    maintenanceTitleFallback: 'المتجر متوقف مؤقتًا',
+    maintenanceMessageFallback: 'نعمل على تحسين تجربتكِ. نعود قريبًا — شكرًا لصبركِ.',
+    codeExpired: 'هذا الكود منتهٍ أو مستخدم مسبقًا',
   },
   en: {
     brand: 'رمق',
@@ -276,6 +279,9 @@ export const messages = {
     increase: 'Increase',
     remove: 'Remove',
     announcementDefault: 'Welcome to RAMAQ',
+    maintenanceTitleFallback: 'Store temporarily unavailable',
+    maintenanceMessageFallback: 'We are improving your experience. We will be back soon — thank you for your patience.',
+    codeExpired: 'This code is expired or already used',
   },
 } as const
 

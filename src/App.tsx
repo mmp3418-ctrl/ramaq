@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/layout/Layout'
+import { StoreGate } from './components/StoreGate'
 import { CartProvider } from './context/CartContext'
 import { LocaleProvider } from './context/LocaleContext'
 import { StoreProvider } from './context/StoreContext'
@@ -15,20 +16,22 @@ export default function App() {
     <ThemeProvider>
       <LocaleProvider>
         <StoreProvider>
-          <CartProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route element={<Layout />}>
-                  <Route index element={<Home />} />
-                  <Route path="products" element={<Products />} />
-                  <Route path="about" element={<About />} />
-                  <Route path="contact" element={<Contact />} />
-                  <Route path="cart" element={<Cart />} />
-                  <Route path="*" element={<Navigate to="/" replace />} />
-                </Route>
-              </Routes>
-            </BrowserRouter>
-          </CartProvider>
+          <StoreGate>
+            <CartProvider>
+              <BrowserRouter>
+                <Routes>
+                  <Route element={<Layout />}>
+                    <Route index element={<Home />} />
+                    <Route path="products" element={<Products />} />
+                    <Route path="about" element={<About />} />
+                    <Route path="contact" element={<Contact />} />
+                    <Route path="cart" element={<Cart />} />
+                    <Route path="*" element={<Navigate to="/" replace />} />
+                  </Route>
+                </Routes>
+              </BrowserRouter>
+            </CartProvider>
+          </StoreGate>
         </StoreProvider>
       </LocaleProvider>
     </ThemeProvider>

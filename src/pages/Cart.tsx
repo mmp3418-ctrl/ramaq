@@ -35,9 +35,9 @@ export function Cart() {
     customer,
     setCustomer,
     getTotals,
-    commitLoyaltyAfterOrder,
+    finalizeOrder,
   } = useCart()
-  const { promos, loyalty, settings } = useStore()
+  const { promos, loyalty, settings, invalidatePromo } = useStore()
   const { t } = useLocale()
   const [promoError, setPromoError] = useState<MessageKey | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -73,7 +73,7 @@ export function Cart() {
     return Object.keys(errs).length === 0
   }, [customer, t])
 
-  const submitOrder = useCallback(() => {
+  const submitOrder = useCallback(async () => {
     if (!validate() || submitting || items.length === 0) return
     setSubmitting(true)
     try {
@@ -87,8 +87,13 @@ export function Cart() {
         loyaltyRedeemed: totals.loyaltyPointsToRedeem,
         loyaltyEarned: totals.loyaltyPointsToEarn,
       })
+      await finalizeOrder({
+        loyalty,
+        phone: customer.phone,
+        totalCents: totals.totalCents,
+        onPromoUsed: invalidatePromo,
+      })
       openWhatsApp(msg, settings.whatsapp || '0910594676')
-      commitLoyaltyAfterOrder(loyalty, customer.phone, totals.totalCents)
       clearCart()
     } finally {
       setSubmitting(false)
@@ -101,8 +106,9 @@ export function Cart() {
     totals,
     appliedPromo,
     settings.whatsapp,
-    commitLoyaltyAfterOrder,
+    finalizeOrder,
     loyalty,
+    invalidatePromo,
     clearCart,
   ])
 

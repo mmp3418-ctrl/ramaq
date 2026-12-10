@@ -55,9 +55,7 @@ export function Hero() {
         .hero {
           display: grid;
           grid-template-columns: 1fr;
-          background:
-            radial-gradient(ellipse at 20% 20%, var(--color-primary-glow), transparent 45%),
-            var(--color-surface);
+          background: transparent;
           overflow: hidden;
         }
         @media (min-width: 900px) {

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { isPromoCurrentlyValid, markDiscountCodeUsed } from '../lib/discounts'
 import { applyPercentDiscount, clampNonNegative } from '../lib/money'
 import {
   getBalance,
@@ -14,8 +15,7 @@ import {
   pointsFromOrder,
   redeemDiscountCents,
   savePhone,
-  setBalance,
-  writeLedgerEntry,
+  settleOrderLoyalty,
 } from '../lib/loyalty'
 import type { CartItem, CustomerDetails, LoyaltySettings, PromoCode } from '../types'
 
@@ -43,16 +43,19 @@ interface CartState {
   promoCode: string
   setPromoCode: (code: string) => void
   appliedPromo: PromoCode | null
-  applyPromo: (promos: PromoCode[]) => 'enterCode' | 'invalidCode' | 'codeMinOrder' | null
+  applyPromo: (promos: PromoCode[]) => 'enterCode' | 'invalidCode' | 'codeMinOrder' | 'codeExpired' | null
   clearPromo: () => void
   redeemLoyalty: boolean
   setRedeemLoyalty: (v: boolean) => void
   customer: CustomerDetails
   setCustomer: (patch: Partial<CustomerDetails>) => void
   getTotals: (loyalty: LoyaltySettings) => CartTotals
-  commitLoyaltyAfterOrder: (loyalty: LoyaltySettings, phone: string, totalCents: number) => void
-  wishlist: string[]
-  toggleWishlist: (productId: string) => void
+  finalizeOrder: (params: {
+    loyalty: LoyaltySettings
+    phone: string
+    totalCents: number
+    onPromoUsed?: (promoId: string) => void
+  }) => Promise<void>
 }
 
 const CartContext = createContext<CartState | null>(null)
@@ -80,23 +83,11 @@ function loadCart(): CartItem[] {
   }
 }
 
-function loadWishlist(): string[] {
-  try {
-    const raw = localStorage.getItem('ramaq_wishlist')
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as string[]
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => loadCart())
   const [promoCode, setPromoCode] = useState('')
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null)
   const [redeemLoyalty, setRedeemLoyalty] = useState(false)
-  const [wishlist, setWishlist] = useState<string[]>(() => loadWishlist())
   const [customer, setCustomerState] = useState<CustomerDetails>(() => ({
     name: '',
     phone: getSavedPhone(),
@@ -111,14 +102,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
   }, [items])
-
-  useEffect(() => {
-    try {
-      localStorage.setItem('ramaq_wishlist', JSON.stringify(wishlist))
-    } catch {
-      /* ignore */
-    }
-  }, [wishlist])
 
   const addItem = useCallback((item: CartItem) => {
     setItems((prev) => {
@@ -161,8 +144,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (promos: PromoCode[]) => {
       const code = promoCode.trim().toUpperCase()
       if (!code) return 'enterCode' as const
-      const found = promos.find((p) => p.is_active && p.code.toUpperCase() === code)
+      const found = promos.find((p) => p.code.toUpperCase() === code)
       if (!found) return 'invalidCode' as const
+      if (!isPromoCurrentlyValid(found)) return 'codeExpired' as const
       const subtotal = items.reduce((s, i) => s + i.price_cents * i.quantity, 0)
       if (subtotal < found.min_order_cents) {
         return 'codeMinOrder' as const
@@ -186,17 +170,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const toggleWishlist = useCallback((productId: string) => {
-    setWishlist((prev) =>
-      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId],
-    )
-  }, [])
-
   const getTotals = useCallback(
     (loyalty: LoyaltySettings): CartTotals => {
       const subtotalCents = items.reduce((s, i) => s + i.price_cents * i.quantity, 0)
       let promoDiscountCents = 0
-      if (appliedPromo) {
+      if (appliedPromo && isPromoCurrentlyValid(appliedPromo)) {
         promoDiscountCents =
           appliedPromo.discount_type === 'percent'
             ? applyPercentDiscount(subtotalCents, appliedPromo.discount_value)
@@ -237,26 +215,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items, appliedPromo, customer.phone, redeemLoyalty],
   )
 
-  const commitLoyaltyAfterOrder = useCallback(
-    (loyalty: LoyaltySettings, phone: string, totalCents: number) => {
-      if (!phone) return
-      const balance = getBalance(phone)
-      let redeemed = 0
-      if (redeemLoyalty && loyalty.is_enabled && balance >= loyalty.min_redeem_points) {
-        redeemed = redeemDiscountCents(balance, loyalty).pointsUsed
-      }
-      const earned = pointsFromOrder(totalCents, loyalty)
-      const next = Math.max(0, balance - redeemed + earned)
-      setBalance(phone, next)
-      void writeLedgerEntry({
-        phone,
-        delta: earned - redeemed,
-        balance: next,
-        note: redeemed ? 'order_redeem_earn' : 'order_earn',
+  const finalizeOrder = useCallback(
+    async (params: {
+      loyalty: LoyaltySettings
+      phone: string
+      totalCents: number
+      onPromoUsed?: (promoId: string) => void
+    }) => {
+      const promo = appliedPromo
+      await settleOrderLoyalty({
+        phone: params.phone,
+        totalCents: params.totalCents,
+        settings: params.loyalty,
+        redeem: redeemLoyalty,
       })
+      if (promo) {
+        const ok = await markDiscountCodeUsed({
+          promo,
+          customerPhone: params.phone,
+        })
+        if (ok) params.onPromoUsed?.(promo.id)
+      }
       setRedeemLoyalty(false)
+      setAppliedPromo(null)
+      setPromoCode('')
     },
-    [redeemLoyalty],
+    [appliedPromo, redeemLoyalty],
   )
 
   const itemCount = useMemo(
@@ -282,9 +266,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       customer,
       setCustomer,
       getTotals,
-      commitLoyaltyAfterOrder,
-      wishlist,
-      toggleWishlist,
+      finalizeOrder,
     }),
     [
       items,
@@ -301,9 +283,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       customer,
       setCustomer,
       getTotals,
-      commitLoyaltyAfterOrder,
-      wishlist,
-      toggleWishlist,
+      finalizeOrder,
     ],
   )
 

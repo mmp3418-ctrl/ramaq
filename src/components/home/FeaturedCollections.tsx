@@ -52,7 +52,7 @@ export function FeaturedCollections() {
       </div>
 
       <style>{`
-        .collections { background: var(--color-secondary); }
+        .collections { background: transparent; }
         .collections-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -68,13 +68,16 @@ export function FeaturedCollections() {
           display: flex;
           flex-direction: column;
           min-width: 0;
-          transition: transform var(--transition), box-shadow var(--transition);
+          background: var(--color-surface-elevated);
+          border: 1px solid var(--color-border);
+          transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
           border-radius: 0 0 var(--radius-md) var(--radius-md);
           overflow: hidden;
         }
         .collection-card:hover {
           transform: translateY(-4px);
           box-shadow: var(--shadow-hover);
+          border-color: var(--color-primary);
         }
         .collection-arch {
           aspect-ratio: 3 / 4;
