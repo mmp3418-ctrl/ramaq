@@ -87,6 +87,7 @@ export function Footer() {
           <h3>{t('customerCare')}</h3>
           <ul>
             <li><Link to="/contact">{t('navContact')}</Link></li>
+            <li><Link to="/order-status">{t('navOrderStatus')}</Link></li>
             <li><a href={wa} target="_blank" rel="noopener noreferrer">{t('whatsapp')}</a></li>
             <li><a href={`tel:${settings.phone}`} dir="ltr">{settings.phone}</a></li>
           </ul>

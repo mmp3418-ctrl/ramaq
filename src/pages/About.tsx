@@ -1,7 +1,6 @@
 import { Leaf, Gem, HeartHandshake, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
-import { EmptyState } from '../components/common/EmptyState'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import { pickLocalized } from '../lib/normalize'
@@ -19,6 +18,8 @@ export function About() {
     [locale, settings],
   )
 
+  const hasStory = Boolean(title || body || settings.about_image_url)
+
   const values = [
     { icon: Leaf, title: t('valueSelect'), text: t('valueSelectText') },
     { icon: Gem, title: t('valueDetail'), text: t('valueDetailText') },
@@ -28,29 +29,23 @@ export function About() {
 
   return (
     <div className="about-page">
-      <section className="about-hero">
-        <div className="container about-hero-inner">
-          {!title && !body ? (
-            <EmptyState title={t('emptyAbout')} />
-          ) : (
-            <>
-              <div className="about-copy reveal">
-                <span className="section-eyebrow" style={{ textAlign: 'start' }}>{t('aboutEyebrow')}</span>
-                {title ? <h1>{title}</h1> : null}
-                {body ? <p>{body}</p> : null}
-                <Link to="/products" className="btn btn-primary">{t('shopNow')}</Link>
-              </div>
+      {hasStory ? (
+        <section className="about-hero">
+          <div className="container about-hero-inner">
+            <div className="about-copy reveal">
+              <span className="section-eyebrow" style={{ textAlign: 'start' }}>{t('aboutEyebrow')}</span>
+              {title ? <h1>{title}</h1> : null}
+              {body ? <p>{body}</p> : null}
+              <Link to="/products" className="btn btn-primary">{t('shopNow')}</Link>
+            </div>
+            {settings.about_image_url ? (
               <div className="about-media reveal">
-                {settings.about_image_url ? (
-                  <img src={settings.about_image_url} alt="" width={640} height={720} loading="lazy" />
-                ) : (
-                  <div className="about-ph" aria-hidden />
-                )}
+                <img src={settings.about_image_url} alt="" width={640} height={720} loading="lazy" />
               </div>
-            </>
-          )}
-        </div>
-      </section>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
 
       <section className="section about-values">
         <div className="container">
@@ -100,8 +95,7 @@ export function About() {
           max-width: 48ch;
           font-size: 1.02rem;
         }
-        .about-media,
-        .about-ph {
+        .about-media {
           border-radius: var(--radius-lg);
           overflow: hidden;
           aspect-ratio: 4 / 5;
@@ -111,16 +105,10 @@ export function About() {
           border: 1px solid var(--color-border);
           background: var(--color-surface-muted);
         }
-        .about-media img,
-        .about-ph {
+        .about-media img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-        }
-        .about-ph {
-          background:
-            radial-gradient(circle at 30% 30%, var(--color-primary-soft), transparent 55%),
-            linear-gradient(160deg, var(--color-primary-soft), var(--color-surface));
         }
         .about-values {
           background: var(--color-secondary);

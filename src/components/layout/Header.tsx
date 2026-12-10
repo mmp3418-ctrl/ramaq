@@ -16,6 +16,7 @@ export function Header() {
     { to: '/products', label: t('navProducts') },
     { to: '/about', label: t('navAbout') },
     { to: '/contact', label: t('navContact') },
+    { to: '/order-status', label: t('navOrderStatus') },
   ]
 
   return (

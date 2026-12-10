@@ -9,6 +9,7 @@ import { About } from './pages/About'
 import { Cart } from './pages/Cart'
 import { Contact } from './pages/Contact'
 import { Home } from './pages/Home'
+import { OrderStatus } from './pages/OrderStatus'
 import { Products } from './pages/Products'
 
 export default function App() {
@@ -26,6 +27,7 @@ export default function App() {
                     <Route path="about" element={<About />} />
                     <Route path="contact" element={<Contact />} />
                     <Route path="cart" element={<Cart />} />
+                    <Route path="order-status" element={<OrderStatus />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>
                 </Routes>

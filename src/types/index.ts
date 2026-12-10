@@ -128,6 +128,56 @@ export interface CustomerDetails {
   notes: string
 }
 
+export interface LibyaDeliveryZone {
+  id: string
+  zone_key: string
+  region_ar: string
+  region_en: string
+  city_ar: string
+  city_en: string
+  /** Integer minor units (×100 LYD) */
+  delivery_fee_cents: number
+  is_active: boolean
+  sort_order: number
+}
+
+export type OrderStatus =
+  | 'pending_review'
+  | 'preparing'
+  | 'out_for_delivery'
+  | 'delivered'
+  | string
+
+export interface StoreOrderItem {
+  productId?: string
+  name: string
+  qty: number
+  price: number
+  options?: Record<string, string>
+}
+
+export interface StoreOrder {
+  id: string
+  order_code: string
+  status: OrderStatus
+  city_ar: string
+  city_en: string
+  delivery_fee: number
+  subtotal: number
+  discount_amount: number
+  total_amount: number
+  customer_name: string
+  customer_phone: string
+  customer_address: string
+  notes: string
+  items: StoreOrderItem[]
+  applied_code: string
+  points_earned: number
+  points_redeemed: number
+  created_at?: string
+  updated_at?: string
+}
+
 export interface LoyaltyBalance {
   phone: string
   points: number

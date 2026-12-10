@@ -1,15 +1,19 @@
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ZonePicker } from '../components/checkout/ZonePicker'
 import { EmptyState } from '../components/common/EmptyState'
 import { useCart } from '../context/CartContext'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import type { MessageKey } from '../i18n/messages'
 import { syncBalanceFromLedger } from '../lib/loyalty'
-import { formatMoney } from '../lib/money'
+import { clampNonNegative, formatMoney } from '../lib/money'
+import { createStoreOrder } from '../lib/orders'
 import { isValidPhone } from '../lib/phone'
 import { buildCartOrderMessage, openWhatsApp } from '../lib/whatsapp'
+
+const ZONE_KEY = 'ramaq_selected_zone'
 
 function optionsKeyOf(opts?: Record<string, string>): string {
   if (!opts) return ''
@@ -37,17 +41,45 @@ export function Cart() {
     getTotals,
     finalizeOrder,
   } = useCart()
-  const { promos, loyalty, settings, invalidatePromo } = useStore()
+  const { promos, loyalty, settings, deliveryZones, invalidatePromo } = useStore()
   const { t } = useLocale()
   const [promoError, setPromoError] = useState<MessageKey | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [balanceTick, setBalanceTick] = useState(0)
+  const [zoneId, setZoneId] = useState(() => {
+    try {
+      return localStorage.getItem(ZONE_KEY) || ''
+    } catch {
+      return ''
+    }
+  })
+  const [lastOrderCode, setLastOrderCode] = useState('')
+
+  const selectedZone = useMemo(
+    () => deliveryZones.find((z) => z.id === zoneId) || null,
+    [deliveryZones, zoneId],
+  )
 
   const totals = useMemo(() => {
     void balanceTick
     return getTotals(loyalty)
   }, [getTotals, loyalty, balanceTick])
+
+  const deliveryFeeCents = selectedZone?.delivery_fee_cents ?? 0
+  const merchandiseCents = totals.totalCents
+  const grandTotalCents = useMemo(
+    () => clampNonNegative(merchandiseCents) + Math.max(0, deliveryFeeCents),
+    [merchandiseCents, deliveryFeeCents],
+  )
+
+  useEffect(() => {
+    try {
+      if (zoneId) localStorage.setItem(ZONE_KEY, zoneId)
+    } catch {
+      /* ignore */
+    }
+  }, [zoneId])
 
   useEffect(() => {
     if (!customer.phone) return
@@ -64,35 +96,65 @@ export function Cart() {
     setPromoError(applyPromo(promos))
   }, [applyPromo, promos])
 
+  const onZoneChange = useCallback((id: string) => {
+    setZoneId(id)
+    setFieldErrors((prev) => {
+      if (!prev.zone) return prev
+      const next = { ...prev }
+      delete next.zone
+      return next
+    })
+  }, [])
+
   const validate = useCallback(() => {
     const errs: Record<string, string> = {}
     if (!customer.name.trim()) errs.name = t('nameRequired')
     if (!isValidPhone(customer.phone)) errs.phone = t('phoneInvalid')
     if (!customer.address.trim()) errs.address = t('addressRequired')
+    if (!selectedZone) errs.zone = t('cityRequired')
     setFieldErrors(errs)
     return Object.keys(errs).length === 0
-  }, [customer, t])
+  }, [customer, selectedZone, t])
 
   const submitOrder = useCallback(async () => {
-    if (!validate() || submitting || items.length === 0) return
+    if (!validate() || submitting || items.length === 0 || !selectedZone) return
     setSubmitting(true)
     try {
+      const created = await createStoreOrder({
+        items,
+        customer,
+        zone: selectedZone,
+        subtotalCents: totals.subtotalCents,
+        discountCents: totals.discountCents,
+        deliveryFeeCents,
+        totalCents: grandTotalCents,
+        appliedCode: appliedPromo?.code || '',
+        pointsEarned: totals.loyaltyPointsToEarn,
+        pointsRedeemed: totals.loyaltyPointsToRedeem,
+      })
+
       const msg = buildCartOrderMessage({
         items,
         customer,
         subtotalCents: totals.subtotalCents,
         discountCents: totals.discountCents,
-        totalCents: totals.totalCents,
+        deliveryFeeCents,
+        totalCents: grandTotalCents,
+        zone: selectedZone,
+        orderCode: created.orderCode,
         promoCode: appliedPromo?.code,
         loyaltyRedeemed: totals.loyaltyPointsToRedeem,
         loyaltyEarned: totals.loyaltyPointsToEarn,
       })
+
       await finalizeOrder({
         loyalty,
         phone: customer.phone,
-        totalCents: totals.totalCents,
+        totalCents: merchandiseCents,
         onPromoUsed: invalidatePromo,
       })
+
+      setLastOrderCode(created.orderCode)
       openWhatsApp(msg, settings.whatsapp || '0910594676')
       clearCart()
     } finally {
@@ -102,8 +164,12 @@ export function Cart() {
     validate,
     submitting,
     items,
+    selectedZone,
     customer,
     totals,
+    deliveryFeeCents,
+    grandTotalCents,
+    merchandiseCents,
     appliedPromo,
     settings.whatsapp,
     finalizeOrder,
@@ -119,6 +185,16 @@ export function Cart() {
           <span className="section-eyebrow">{t('cart')}</span>
           <h1>{t('cartTitle')}</h1>
         </header>
+
+        {lastOrderCode ? (
+          <div className="cart-page__notice" role="status">
+            <p>{t('orderSavedPending')}</p>
+            <p>
+              {t('orderCodeLabel')}: <strong className="tabular">{lastOrderCode}</strong>
+            </p>
+            <Link to="/order-status">{t('navOrderStatus')}</Link>
+          </div>
+        ) : null}
 
         {items.length === 0 ? (
           <div className="cart-page__empty">
@@ -220,21 +296,15 @@ export function Cart() {
                 </label>
               )}
 
-              <div className="totals">
-                <div><span>{t('subtotal')}</span><span className="tabular">{formatMoney(totals.subtotalCents)}</span></div>
-                {totals.discountCents > 0 && (
-                  <div><span>{t('discount')}</span><span className="tabular">−{formatMoney(totals.discountCents)}</span></div>
-                )}
-                <div className="grand">
-                  <span>{t('total')}</span>
-                  <span className="tabular">{formatMoney(totals.totalCents)}</span>
-                </div>
-                {loyalty.is_enabled && (
-                  <p className="earn-hint">{t('expectedPoints')}: +{totals.loyaltyPointsToEarn}</p>
-                )}
-              </div>
-
               <div className="checkout-fields">
+                <ZonePicker
+                  zones={deliveryZones}
+                  value={zoneId}
+                  onChange={onZoneChange}
+                  error={fieldErrors.zone}
+                  id="cart-zone"
+                />
+
                 <label className="field-label" htmlFor="cart-name">{t('fullName')}</label>
                 <input
                   id="cart-name"
@@ -280,6 +350,24 @@ export function Cart() {
                 />
               </div>
 
+              <div className="totals">
+                <div><span>{t('subtotal')}</span><span className="tabular">{formatMoney(totals.subtotalCents)}</span></div>
+                {totals.discountCents > 0 && (
+                  <div><span>{t('discount')}</span><span className="tabular">−{formatMoney(totals.discountCents)}</span></div>
+                )}
+                <div>
+                  <span>{t('deliveryFee')}</span>
+                  <span className="tabular">{formatMoney(deliveryFeeCents)}</span>
+                </div>
+                <div className="grand">
+                  <span>{t('total')}</span>
+                  <span className="tabular">{formatMoney(grandTotalCents)}</span>
+                </div>
+                {loyalty.is_enabled && (
+                  <p className="earn-hint">{t('expectedPoints')}: +{totals.loyaltyPointsToEarn}</p>
+                )}
+              </div>
+
               <button
                 type="button"
                 className="btn btn-primary cart-submit"
@@ -305,6 +393,23 @@ export function Cart() {
         }
         .cart-page__hero h1 {
           font-size: clamp(1.7rem, 3vw, 2.3rem);
+        }
+        .cart-page__notice {
+          max-width: 560px;
+          margin: 0 auto 1.5rem;
+          padding: 1rem 1.15rem;
+          border-radius: var(--radius-md);
+          border: 1px solid var(--color-border);
+          background: var(--color-primary-soft);
+          text-align: center;
+          font-size: 0.92rem;
+        }
+        .cart-page__notice a {
+          display: inline-block;
+          margin-top: 0.45rem;
+          font-weight: 800;
+          color: var(--color-primary-deeper);
+          border-bottom: 1px solid currentColor;
         }
         .cart-page__empty {
           display: flex;
@@ -365,9 +470,7 @@ export function Cart() {
             height: 72px;
           }
         }
-        .cart-item__info {
-          min-width: 0;
-        }
+        .cart-item__info { min-width: 0; }
         .cart-item__info h2 {
           font-family: var(--font-body);
           font-size: 1rem;
@@ -447,9 +550,9 @@ export function Cart() {
           flex-direction: column;
           gap: 0.45rem;
           font-size: 0.92rem;
-          margin-bottom: 1rem;
-          padding-bottom: 1rem;
-          border-bottom: 1px dashed var(--color-border);
+          margin: 1rem 0 0;
+          padding-top: 1rem;
+          border-top: 1px dashed var(--color-border);
         }
         .totals > div {
           display: flex;
@@ -469,12 +572,10 @@ export function Cart() {
           display: flex;
           flex-direction: column;
           gap: 0.35rem;
+          margin-top: 0.35rem;
         }
         .checkout-fields .field-label {
           margin-top: 0.65rem;
-        }
-        .checkout-fields .field-label:first-of-type {
-          margin-top: 0;
         }
         .cart-submit {
           width: 100%;

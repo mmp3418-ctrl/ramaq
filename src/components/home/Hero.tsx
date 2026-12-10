@@ -26,111 +26,129 @@ export function Hero() {
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero-content animate-in">
-        <div className="hero-sparkles" aria-hidden />
-        {title ? <h1 id="hero-title">{title}</h1> : <h1 id="hero-title">{t('brand')} | {t('brandEn')}</h1>}
-        {subtitle ? <p>{subtitle}</p> : null}
-        <Link to="/products" className="btn btn-primary">
-          {cta}
-          <Arrow size={18} />
-        </Link>
-      </div>
-
-      <div className="hero-visual animate-in-delay">
-        {settings.hero_image_url ? (
-          <div className="hero-arch">
-            <img src={settings.hero_image_url} alt="" width={900} height={1100} fetchPriority="high" />
+      <div className="hero-panel">
+        <div className="hero-content animate-in">
+          <p className="hero-kicker">{t('brand')} · {t('brandEn')}</p>
+          <h1 id="hero-title">{title || `${t('brand')} | ${t('brandEn')}`}</h1>
+          {subtitle ? <p className="hero-sub">{subtitle}</p> : null}
+          <div className="hero-actions">
+            <Link to="/products" className="btn btn-primary">
+              {cta}
+              <Arrow size={18} />
+            </Link>
+            <Link to="/about" className="hero-link">{t('learnStory')}</Link>
           </div>
-        ) : (
-          <div className="hero-arch hero-arch--placeholder" aria-hidden />
-        )}
-        <div className="badge-seal hero-seal" aria-hidden>
-          {t('craftSeal').split(' ').map((w) => (
-            <span key={w}>{w}<br /></span>
-          ))}
+        </div>
+
+        <div className="hero-visual animate-in-delay">
+          <div className={`hero-frame ${settings.hero_image_url ? '' : 'is-empty'}`}>
+            {settings.hero_image_url ? (
+              <img src={settings.hero_image_url} alt="" width={900} height={1100} fetchPriority="high" />
+            ) : null}
+            <span className="hero-frame__glow" aria-hidden />
+          </div>
         </div>
       </div>
 
       <style>{`
         .hero {
-          display: grid;
-          grid-template-columns: 1fr;
-          background: transparent;
+          padding: 1.25rem 0 0.5rem;
           overflow: hidden;
         }
+        .hero-panel {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 1.5rem;
+          margin-inline: 1rem;
+          padding: 1.5rem 1.15rem 1.75rem;
+          border-radius: calc(var(--radius-lg) + 4px);
+          background: var(--grad-hero);
+          border: 1px solid var(--color-border);
+          box-shadow: var(--shadow-soft);
+          overflow: hidden;
+          max-width: calc(var(--max-w) + 2rem);
+          margin-inline: auto;
+          width: calc(100% - 2rem);
+        }
         @media (min-width: 900px) {
-          .hero {
-            grid-template-columns: 1fr 1fr;
-            min-height: min(78vh, 720px);
+          .hero-panel {
+            grid-template-columns: 1.05fr 0.95fr;
+            align-items: center;
+            gap: 2rem;
+            padding: 2.5rem 2.25rem;
+            min-height: min(70vh, 640px);
           }
         }
         .hero-content {
-          position: relative;
           display: flex;
           flex-direction: column;
-          justify-content: center;
-          gap: 1.1rem;
-          padding: 3rem 1.25rem;
-          z-index: 1;
+          gap: 1rem;
+          min-width: 0;
         }
-        @media (min-width: 900px) {
-          .hero-content { padding: 4rem 3rem 4rem 2rem; }
-        }
-        .hero-sparkles {
-          position: absolute;
-          inset: 0;
-          background-image:
-            radial-gradient(circle at 20% 30%, var(--color-gold) 0 1.2px, transparent 2px),
-            radial-gradient(circle at 70% 20%, var(--color-primary) 0 1.2px, transparent 2px),
-            radial-gradient(circle at 40% 75%, var(--color-gold) 0 1px, transparent 2px);
-          background-size: 160px 160px;
-          pointer-events: none;
-          opacity: 0.35;
+        .hero-kicker {
+          font-family: var(--font-ui);
+          font-size: 0.78rem;
+          font-weight: 800;
+          letter-spacing: 0.14em;
+          text-transform: uppercase;
+          color: var(--color-primary);
         }
         .hero-content h1 {
-          font-size: clamp(2rem, 4.5vw, 3.2rem);
-          max-width: 14ch;
-          position: relative;
+          font-size: clamp(2.15rem, 5vw, 3.45rem);
+          max-width: 12ch;
+          line-height: 1.2;
         }
-        .hero-content p {
+        .hero-sub {
           color: var(--color-text-muted);
           max-width: 38ch;
-          position: relative;
+          font-size: 1.05rem;
+          line-height: 1.8;
         }
-        .hero-content .btn { align-self: flex-start; position: relative; }
+        .hero-actions {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.85rem 1.15rem;
+          margin-top: 0.35rem;
+        }
+        .hero-link {
+          font-family: var(--font-ui);
+          font-weight: 800;
+          font-size: 0.9rem;
+          color: var(--color-primary-deeper);
+          border-bottom: 1px solid currentColor;
+          padding-bottom: 2px;
+        }
         .hero-visual {
+          min-width: 0;
+        }
+        .hero-frame {
           position: relative;
-          padding: 0 1.25rem 2.5rem;
-        }
-        @media (min-width: 900px) {
-          .hero-visual {
-            padding: 2.5rem 2.5rem 2.5rem 1rem;
-            display: flex;
-            align-items: center;
-          }
-        }
-        .hero-arch {
-          width: 100%;
-          max-width: 520px;
-          margin-inline: auto;
           aspect-ratio: 4 / 5;
-          border-radius: 50% 50% 14px 14px / 38% 38% 14px 14px;
+          max-width: 480px;
+          margin-inline: auto;
+          border-radius: 28% 28% 18px 18px / 22% 22% 18px 18px;
           overflow: hidden;
-          background: var(--color-surface-elevated);
-          box-shadow: var(--shadow-hover);
+          background: var(--color-surface-muted);
           border: 1px solid var(--color-border);
+          box-shadow: var(--shadow-hover);
         }
-        .hero-arch img { width: 100%; height: 100%; object-fit: cover; }
-        .hero-arch--placeholder {
-          background: linear-gradient(160deg, var(--color-primary-soft), var(--color-surface-muted));
+        .hero-frame img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
         }
-        .hero-seal {
+        .hero-frame.is-empty {
+          background:
+            radial-gradient(circle at 35% 30%, var(--color-primary-soft), transparent 55%),
+            linear-gradient(160deg, var(--color-primary-soft), var(--color-surface));
+        }
+        .hero-frame__glow {
           position: absolute;
-          bottom: 1.5rem;
-          inset-inline-start: 0.5rem;
-        }
-        @media (min-width: 900px) {
-          .hero-seal { bottom: 18%; inset-inline-start: -0.5rem; }
+          inset: auto -10% -18% -10%;
+          height: 45%;
+          background: radial-gradient(ellipse at center, var(--color-primary-glow), transparent 70%);
+          pointer-events: none;
         }
       `}</style>
     </section>

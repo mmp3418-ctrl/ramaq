@@ -10,8 +10,18 @@ const isConfigured =
   !key.includes('[ضع_هنا') &&
   url.startsWith('http')
 
+/** Always bypass HTTP cache so admin edits are not served stale. */
+const freshFetch: typeof fetch = (input, init) =>
+  fetch(input, {
+    ...init,
+    cache: 'no-store',
+  })
+
 export const supabase: SupabaseClient | null = isConfigured
-  ? createClient(url, key)
+  ? createClient(url, key, {
+      global: { fetch: freshFetch },
+      realtime: { params: { eventsPerSecond: 8 } },
+    })
   : null
 
 export function isBackendReady(): boolean {
