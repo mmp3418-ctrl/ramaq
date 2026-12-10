@@ -136,36 +136,29 @@ export function normalizeLoyaltySettings(row: Record<string, unknown> | null): L
   }
 }
 
+/** Rebuild balance from loyalty_ledger (points_earned − points_redeemed). */
 export async function syncBalanceFromLedger(phone: string): Promise<number> {
   const key = normalizePhone(phone)
   if (!key || !supabase) return getBalance(phone)
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('loyalty_ledger')
-      .select('points, balance, customer_phone, phone, delta, points_earned, points_redeemed')
-      .or(`customer_phone.eq.${key},phone.eq.${key}`)
-      .order('created_at', { ascending: false })
-      .limit(100)
+      .select('points_earned, points_redeemed, customer_phone, status')
+      .eq('customer_phone', key)
+      .order('created_at', { ascending: true })
+      .limit(500)
 
-    if (!data?.length) return getBalance(phone)
-
-    const latest = data[0] as Record<string, unknown>
-    if (latest.balance != null && Number.isFinite(Number(latest.balance))) {
-      const bal = Math.max(0, Math.round(Number(latest.balance)))
-      setBalance(key, bal)
-      return bal
-    }
+    if (error || !data?.length) return getBalance(phone)
 
     const sum = data.reduce((s, row) => {
       const r = row as Record<string, unknown>
+      const status = String(r.status || 'approved').toLowerCase()
+      if (status === 'rejected' || status === 'void' || status === 'cancelled') return s
       const earned = Number(r.points_earned ?? 0)
       const redeemed = Number(r.points_redeemed ?? 0)
-      if (Number.isFinite(earned) || Number.isFinite(redeemed)) {
-        return s + (Number.isFinite(earned) ? earned : 0) - (Number.isFinite(redeemed) ? redeemed : 0)
-      }
-      const d = Number(r.delta ?? r.points ?? 0)
-      return s + (Number.isFinite(d) ? d : 0)
+      return s + (Number.isFinite(earned) ? earned : 0) - (Number.isFinite(redeemed) ? redeemed : 0)
     }, 0)
+
     const bal = Math.max(0, Math.round(sum))
     setBalance(key, bal)
     return bal
@@ -180,25 +173,32 @@ export async function writeLedgerEntry(params: {
   balance: number
   pointsEarned?: number
   pointsRedeemed?: number
+  orderSubtotalCents?: number
+  appliedCode?: string
+  orderRef?: string
+  customerName?: string
   note?: string
-}): Promise<void> {
-  if (!supabase) return
+}): Promise<boolean> {
+  if (!supabase) return false
   const key = normalizePhone(params.phone)
-  if (!key) return
+  if (!key) return false
   try {
-    await supabase.from('loyalty_ledger').insert({
+    const payload = {
+      order_ref: params.orderRef || params.note || '',
+      customer_name: params.customerName || '',
       customer_phone: key,
-      phone: key,
-      delta: params.delta,
-      points: params.delta,
-      points_earned: params.pointsEarned ?? Math.max(0, params.delta),
-      points_redeemed: params.pointsRedeemed ?? Math.max(0, -Math.min(0, params.delta)),
-      balance: params.balance,
-      note: params.note || null,
+      order_subtotal: Math.max(0, Math.round(params.orderSubtotalCents || 0)) / 100,
+      points_earned: Math.max(0, Math.round(params.pointsEarned ?? Math.max(0, params.delta))),
+      points_redeemed: Math.max(0, Math.round(params.pointsRedeemed ?? Math.max(0, -Math.min(0, params.delta)))),
+      discount_amount: 0,
+      applied_code: (params.appliedCode || '').trim().toUpperCase(),
+      status: 'approved',
       created_at: new Date().toISOString(),
-    })
+    }
+    const { error } = await supabase.from('loyalty_ledger').insert(payload)
+    return !error
   } catch {
-    /* silent — local balance already updated */
+    return false
   }
 }
 
@@ -208,6 +208,9 @@ export async function settleOrderLoyalty(params: {
   totalCents: number
   settings: LoyaltySettings
   redeem: boolean
+  orderRef?: string
+  customerName?: string
+  appliedCode?: string
 }): Promise<{ earned: number; redeemed: number; balance: number }> {
   const key = normalizePhone(params.phone)
   if (!key || !params.settings.is_enabled) {
@@ -229,6 +232,10 @@ export async function settleOrderLoyalty(params: {
     balance: next,
     pointsEarned: earned,
     pointsRedeemed: redeemed,
+    orderSubtotalCents: params.totalCents,
+    orderRef: params.orderRef || '',
+    customerName: params.customerName || '',
+    appliedCode: params.appliedCode || '',
     note: redeemed ? 'order_redeem_earn' : 'order_earn',
   })
   return { earned, redeemed, balance: next }

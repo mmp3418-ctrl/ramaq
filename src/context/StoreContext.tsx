@@ -65,19 +65,39 @@ function asRows(data: unknown): Record<string, unknown>[] {
 
 function applyContactFallbacks(settings: SiteSettings, socialRows: SocialLink[]): SiteSettings {
   const next = { ...settings }
-  const fb = socialRows.find(
-    (s) => s.platform.includes('face') || s.label.includes('فيسبوك') || /facebook/i.test(s.url),
-  )
-  const tt = socialRows.find(
-    (s) => s.platform.includes('tik') || s.label.includes('تيك') || /tiktok/i.test(s.url),
-  )
+  const byPlatform = (needle: RegExp) =>
+    socialRows.find((s) => needle.test(`${s.platform} ${s.label} ${s.url}`))
+
+  const wa = byPlatform(/whatsapp|واتس/i)
+  const fb = byPlatform(/facebook|فيسبوك/i)
+  const tt = byPlatform(/tiktok|تيك/i)
+  const ig = byPlatform(/instagram|انستغرام|إنستغرام/i)
+
+  if (wa?.url) {
+    const digits = wa.url.replace(/\D/g, '')
+    if (digits) {
+      next.whatsapp = digits.startsWith('218') ? `0${digits.slice(3)}` : digits.startsWith('0') ? digits : wa.url
+    }
+  }
   if (fb?.url) next.facebook = fb.url
   if (tt?.url) next.tiktok = tt.url
+  if (ig?.url) next.instagram = ig.url
+
   if (!next.facebook) next.facebook = CONTACT_DEFAULTS.facebook
   if (!next.tiktok) next.tiktok = CONTACT_DEFAULTS.tiktok
   if (!next.whatsapp) next.whatsapp = CONTACT_DEFAULTS.whatsapp
   if (!next.phone) next.phone = CONTACT_DEFAULTS.phone
   return next
+}
+
+async function fetchSingleton(
+  table: 'site_settings' | 'loyalty_settings',
+): Promise<Record<string, unknown> | null> {
+  if (!supabase) return null
+  const byId = await supabase.from(table).select('*').eq('id', 1).maybeSingle()
+  if (byId.data) return byId.data as Record<string, unknown>
+  const fallback = await supabase.from(table).select('*').limit(1).maybeSingle()
+  return (fallback.data as Record<string, unknown> | null) || null
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -123,11 +143,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         offersRes,
         codesRes,
         socialRes,
-        loyaltyRes,
-        settingsRes,
         zonesRes,
+        settingsData,
+        loyaltyData,
       ] = await Promise.all([
-        supabase.from('products').select('*').eq('is_active', true),
+        supabase.from('products').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
         supabase.from('offers').select('*').eq('is_active', true),
         supabase
           .from('discount_codes')
@@ -135,39 +155,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .eq('is_active', true)
           .eq('is_published', true)
           .eq('is_used', false),
-        supabase.from('social_links').select('*').eq('is_active', true),
-        supabase.from('loyalty_settings').select('*').eq('id', 1).maybeSingle(),
-        supabase.from('site_settings').select('*').eq('id', 1).maybeSingle(),
+        supabase.from('social_links').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
         supabase
           .from('libya_delivery_zones')
           .select('*')
           .eq('is_active', true)
           .order('sort_order', { ascending: true }),
+        fetchSingleton('site_settings'),
+        fetchSingleton('loyalty_settings'),
       ])
 
       if (gen !== fetchGen.current) return
 
-      // If id=1 filters miss (schema without numeric id), soft-fallback once
-      let loyaltyData = loyaltyRes.data as Record<string, unknown> | null
-      let settingsData = settingsRes.data as Record<string, unknown> | null
-
-      if (!settingsData && settingsRes.error) {
-        const fallback = await supabase.from('site_settings').select('*').limit(1).maybeSingle()
+      // Soft-fallback if filtered queries fail (column/RLS edge cases)
+      let productSource = asRows(productsRes.data)
+      if (productsRes.error) {
+        const all = await supabase.from('products').select('*')
         if (gen !== fetchGen.current) return
-        settingsData = fallback.data as Record<string, unknown> | null
-      }
-      if (!loyaltyData && loyaltyRes.error) {
-        const fallback = await supabase.from('loyalty_settings').select('*').limit(1).maybeSingle()
-        if (gen !== fetchGen.current) return
-        loyaltyData = fallback.data as Record<string, unknown> | null
+        productSource = asRows(all.data)
       }
 
-      const productRows = asRows(productsRes.data)
+      let offerSource = asRows(offersRes.data)
+      if (offersRes.error) {
+        const all = await supabase.from('offers').select('*')
+        if (gen !== fetchGen.current) return
+        offerSource = asRows(all.data)
+      }
+
+      const productRows = productSource
         .map(normalizeProduct)
         .filter((p) => p.is_active)
-        .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))
+        .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'ar'))
 
-      const offerRows = asRows(offersRes.data)
+      const offerRows = offerSource
         .map(normalizeOffer)
         .filter((o) => o.is_active)
         .sort((a, b) => a.sort_order - b.sort_order)
@@ -219,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (focusTimer.current) clearTimeout(focusTimer.current)
     focusTimer.current = setTimeout(() => {
       void refresh()
-    }, 180)
+    }, 120)
   }, [refresh])
 
   useEffect(() => {
@@ -227,27 +247,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void cleanupOldOrders(30)
   }, [refresh])
 
-  // Refresh when the tab/window regains focus so dashboard edits appear promptly
+  // Focus / visibility / pageshow / online → fresh pull
   useEffect(() => {
     const onFocus = () => scheduleRefresh()
     const onVisibility = () => {
       if (document.visibilityState === 'visible') scheduleRefresh()
     }
+    const onPageShow = () => scheduleRefresh()
+    const onOnline = () => scheduleRefresh()
+
     window.addEventListener('focus', onFocus)
+    window.addEventListener('pageshow', onPageShow)
+    window.addEventListener('online', onOnline)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('focus', onFocus)
+      window.removeEventListener('pageshow', onPageShow)
+      window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVisibility)
       if (focusTimer.current) clearTimeout(focusTimer.current)
     }
   }, [scheduleRefresh])
 
-  // Live channel: admin edits propagate without a hard reload
+  // Live channel across all dashboard-linked tables
   useEffect(() => {
     const client = supabase
     if (!client) return
 
-    const channel = client.channel('ramaq-storefront-sync')
+    const channelName = `ramaq-storefront-sync-${Math.random().toString(36).slice(2, 8)}`
+    const channel = client.channel(channelName)
+
     for (const table of SYNC_TABLES) {
       channel.on(
         'postgres_changes',
@@ -255,7 +284,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         () => scheduleRefresh(),
       )
     }
-    channel.subscribe()
+
+    channel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') scheduleRefresh()
+    })
 
     return () => {
       void client.removeChannel(channel)

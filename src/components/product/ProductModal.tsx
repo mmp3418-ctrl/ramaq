@@ -194,6 +194,8 @@ export function ProductModal({ product, onClose }: Props) {
         totalCents: merchandiseCents,
         settings: loyalty,
         redeem: false,
+        orderRef: created.orderCode,
+        customerName: customer.name,
       })
 
       openWhatsApp(

@@ -54,6 +54,8 @@ interface CartState {
     loyalty: LoyaltySettings
     phone: string
     totalCents: number
+    orderRef?: string
+    customerName?: string
     onPromoUsed?: (promoId: string) => void
   }) => Promise<void>
 }
@@ -220,6 +222,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       loyalty: LoyaltySettings
       phone: string
       totalCents: number
+      orderRef?: string
+      customerName?: string
       onPromoUsed?: (promoId: string) => void
     }) => {
       const promo = appliedPromo
@@ -228,11 +232,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
         totalCents: params.totalCents,
         settings: params.loyalty,
         redeem: redeemLoyalty,
+        orderRef: params.orderRef,
+        customerName: params.customerName || customer.name,
+        appliedCode: promo?.code,
       })
       if (promo) {
         const ok = await markDiscountCodeUsed({
           promo,
           customerPhone: params.phone,
+          orderRef: params.orderRef,
         })
         if (ok) params.onPromoUsed?.(promo.id)
       }
@@ -240,7 +248,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setAppliedPromo(null)
       setPromoCode('')
     },
-    [appliedPromo, redeemLoyalty],
+    [appliedPromo, redeemLoyalty, customer.name],
   )
 
   const itemCount = useMemo(

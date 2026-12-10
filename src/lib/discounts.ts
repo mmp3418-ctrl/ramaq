@@ -12,42 +12,35 @@ export function isPromoCurrentlyValid(promo: PromoCode, now = new Date()): boole
   return true
 }
 
-/** Mark a single-use discount as used/expired so it cannot be reused. */
+/** Mark a single-use discount as used so it cannot be reused. */
 export async function markDiscountCodeUsed(params: {
   promo: PromoCode
   customerPhone: string
+  orderRef?: string
 }): Promise<boolean> {
-  const { promo, customerPhone } = params
-  if (!supabase || !promo.id) return false
+  const { promo, customerPhone, orderRef } = params
+  if (!supabase || (!promo.id && !promo.code)) return false
   const phone = normalizePhone(customerPhone)
   const usedAt = new Date().toISOString()
-  try {
-    const { error } = await supabase
-      .from('discount_codes')
-      .update({
-        is_used: true,
-        is_active: false,
-        is_published: false,
-        used_at: usedAt,
-        used_by_phone: phone || null,
-      })
-      .eq('id', promo.id)
+  const patch = {
+    is_used: true,
+    is_active: false,
+    is_published: false,
+    used_at: usedAt,
+    used_by_phone: phone || '',
+    used_in_order_ref: orderRef || '',
+  }
 
-    if (error) {
-      // Fallback by code if id match fails
-      const { error: byCodeErr } = await supabase
-        .from('discount_codes')
-        .update({
-          is_used: true,
-          is_active: false,
-          is_published: false,
-          used_at: usedAt,
-          used_by_phone: phone || null,
-        })
-        .eq('code', promo.code)
-      return !byCodeErr
+  try {
+    if (promo.id) {
+      const { error } = await supabase.from('discount_codes').update(patch).eq('id', promo.id)
+      if (!error) return true
     }
-    return true
+    const { error: byCodeErr } = await supabase
+      .from('discount_codes')
+      .update(patch)
+      .eq('code', promo.code)
+    return !byCodeErr
   } catch {
     return false
   }

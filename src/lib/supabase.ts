@@ -10,17 +10,35 @@ const isConfigured =
   !key.includes('[ضع_هنا') &&
   url.startsWith('http')
 
-/** Always bypass HTTP cache so admin edits are not served stale. */
-const freshFetch: typeof fetch = (input, init) =>
-  fetch(input, {
+/** Bypass HTTP / CDN caches so dashboard edits are never served stale. */
+const freshFetch: typeof fetch = (input, init = {}) => {
+  const headers = new Headers(init.headers || {})
+  headers.set('Cache-Control', 'no-store, no-cache, max-age=0')
+  headers.set('Pragma', 'no-cache')
+  return fetch(input, {
     ...init,
     cache: 'no-store',
+    headers,
   })
+}
 
 export const supabase: SupabaseClient | null = isConfigured
   ? createClient(url, key, {
-      global: { fetch: freshFetch },
-      realtime: { params: { eventsPerSecond: 8 } },
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+      global: {
+        fetch: freshFetch,
+        headers: {
+          'Cache-Control': 'no-store',
+        },
+      },
+      realtime: {
+        params: { eventsPerSecond: 12 },
+      },
+      db: { schema: 'public' },
     })
   : null
 

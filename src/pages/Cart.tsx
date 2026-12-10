@@ -151,6 +151,8 @@ export function Cart() {
         loyalty,
         phone: customer.phone,
         totalCents: merchandiseCents,
+        orderRef: created.orderCode,
+        customerName: customer.name,
         onPromoUsed: invalidatePromo,
       })
 

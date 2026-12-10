@@ -1,8 +1,9 @@
 import { Search, RefreshCw } from 'lucide-react'
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useLocale } from '../context/LocaleContext'
 import { formatMoney } from '../lib/money'
 import { lookupOrders, orderStatusLabel } from '../lib/orders'
+import { supabase } from '../lib/supabase'
 import type { StoreOrder } from '../types'
 
 export function OrderStatus() {
@@ -11,26 +12,61 @@ export function OrderStatus() {
   const [loading, setLoading] = useState(false)
   const [searched, setSearched] = useState(false)
   const [orders, setOrders] = useState<StoreOrder[]>([])
+  const queryRef = useRef(query)
+  queryRef.current = query
 
-  const search = useCallback(async () => {
-    const q = query.trim()
+  const search = useCallback(async (silent = false) => {
+    const q = queryRef.current.trim()
     if (!q) return
-    setLoading(true)
+    if (!silent) setLoading(true)
     setSearched(true)
     try {
       const rows = await lookupOrders(q)
       setOrders(rows)
     } catch {
-      setOrders([])
+      if (!silent) setOrders([])
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }, [query])
+  }, [])
+
+  useEffect(() => {
+    const onFocus = () => {
+      if (queryRef.current.trim()) void search(true)
+    }
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && queryRef.current.trim()) void search(true)
+    }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [search])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client) return
+    const channel = client
+      .channel(`ramaq-order-status-${Math.random().toString(36).slice(2, 7)}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        () => {
+          if (queryRef.current.trim()) void search(true)
+        },
+      )
+      .subscribe()
+    return () => {
+      void client.removeChannel(channel)
+    }
+  }, [search])
 
   const onSubmit = useCallback(
     (e: FormEvent) => {
       e.preventDefault()
-      void search()
+      void search(false)
     },
     [search],
   )

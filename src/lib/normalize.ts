@@ -45,8 +45,9 @@ export function pickLocalized(
 }
 
 export function normalizeProduct(row: Record<string, unknown>): Product {
-  const name = str(row.name || row.title || row.name_ar || row.name_en)
-  const description = str(row.description || row.description_ar || row.description_en || row.details)
+  const name = str(row.name_ar || row.name_en || row.name || row.title)
+  const description = str(row.description_ar || row.description_en || row.description || row.details)
+  const category = str(row.category_ar || row.category_en || row.category || row.category_name || row.collection)
   let options = undefined as Product['options']
   try {
     if (Array.isArray(row.options)) options = row.options as Product['options']
@@ -60,14 +61,14 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
   return {
     id: str(row.id || row.uuid, cryptoRandom()),
     name,
-    name_ar: str(row.name_ar || row.name),
-    name_en: str(row.name_en || row.name),
+    name_ar: str(row.name_ar || row.name || name),
+    name_en: str(row.name_en || row.name || name),
     description,
-    description_ar: str(row.description_ar || row.description),
-    description_en: str(row.description_en || row.description),
+    description_ar: str(row.description_ar || row.description || description),
+    description_en: str(row.description_en || row.description || description),
     price_cents: toPriceCents(row),
     image_url: str(row.image_url || row.image || row.photo_url || row.thumbnail),
-    category: str(row.category || row.category_name || row.collection),
+    category,
     is_featured: bool(row.is_featured ?? row.featured, false),
     is_active: bool(row.is_active ?? row.active, true),
     rating: num(row.rating, 5),
@@ -80,25 +81,34 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
 export function normalizeOffer(row: Record<string, unknown>): Offer {
   return {
     id: str(row.id, cryptoRandom()),
-    title: str(row.title || row.title_ar || row.name),
+    title: str(row.title_ar || row.title_en || row.title || row.name),
     title_ar: str(row.title_ar || row.title),
     title_en: str(row.title_en || row.title),
-    subtitle: str(row.subtitle || row.subtitle_ar || row.description),
+    subtitle: str(row.subtitle_ar || row.subtitle_en || row.subtitle || row.description),
     subtitle_ar: str(row.subtitle_ar || row.subtitle),
     subtitle_en: str(row.subtitle_en || row.subtitle),
     image_url: str(row.image_url || row.image),
     link_path: str(row.link_path || row.link || row.href, '/products'),
     is_active: bool(row.is_active ?? row.active, true),
-    sort_order: Math.round(num(row.sort_order, 0)),
+    sort_order: Math.round(num(row.sort_order ?? row.discount_percent, 0)),
   }
 }
 
 export function normalizeSocial(row: Record<string, unknown>): SocialLink {
+  const platform = str(row.platform || row.type || row.label_ar || row.label).toLowerCase()
+  const rawUrl = str(
+    row.value_or_url || row.url || row.link || row.href || row.value || row.phone,
+  )
+  let url = rawUrl
+  if (url && platform.includes('whatsapp') && !/^https?:/i.test(url) && !url.includes('wa.me')) {
+    const digits = url.replace(/\D/g, '')
+    url = digits ? `https://wa.me/${digits.startsWith('218') ? digits : digits.replace(/^0/, '218')}` : url
+  }
   return {
     id: str(row.id, cryptoRandom()),
-    label: str(row.label || row.name || row.platform),
-    url: str(row.url || row.link || row.href),
-    platform: str(row.platform || row.type || row.label).toLowerCase(),
+    label: str(row.label_ar || row.label_en || row.label || row.name || row.platform),
+    url,
+    platform,
     sort_order: Math.round(num(row.sort_order, 0)),
     is_active: bool(row.is_active ?? row.active, true),
   }
@@ -110,17 +120,20 @@ export function normalizePromo(row: Record<string, unknown>): PromoCode {
     typeRaw.includes('fixed') || typeRaw.includes('amount') ? 'fixed' : 'percent'
   let discount_value = num(row.discount_value ?? row.value ?? row.amount)
   if (discount_type === 'fixed') {
-    // Accept LYD majors from admin (e.g. 20) or cents (2000)
+    // Schema stores fixed amounts in LYD majors
     if (row.discount_cents != null) discount_value = num(row.discount_cents)
-    else if (!Number.isInteger(discount_value) || discount_value < 500) {
-      discount_value = Math.round(discount_value * 100)
-    }
+    else discount_value = Math.round(discount_value * 100)
   }
-  const minRaw = num(row.min_order_cents ?? row.min_order ?? row.min_amount, 0)
-  const min_order_cents =
-    row.min_order_cents != null
-      ? Math.round(minRaw)
-      : Math.round(minRaw < 500 && minRaw > 0 ? minRaw * 100 : minRaw)
+  // Schema uses min_order_amount (LYD majors)
+  let min_order_cents = 0
+  if (row.min_order_cents != null) {
+    min_order_cents = Math.round(num(row.min_order_cents))
+  } else if (row.min_order_amount != null) {
+    min_order_cents = Math.round(num(row.min_order_amount) * 100)
+  } else {
+    const minRaw = num(row.min_order ?? row.min_amount, 0)
+    min_order_cents = Math.round(minRaw < 500 && minRaw > 0 ? minRaw * 100 : minRaw)
+  }
 
   return {
     id: str(row.id, cryptoRandom()),
@@ -201,21 +214,29 @@ export function normalizeSettings(row: Record<string, unknown> | null): SiteSett
     row.maintenance_mode ?? row.is_maintenance ?? row.development_mode,
     false,
   )
-  // Common alternate column names from dashboards
+  // Exact dashboard column names + common aliases
   if (row.whatsapp_number) merged.whatsapp = str(row.whatsapp_number)
   if (row.phone_number) merged.phone = str(row.phone_number)
   if (row.contact_phone) merged.phone = str(row.contact_phone)
+  if (row.contact_email) merged.email = str(row.contact_email)
+  if (row.contact_address_ar || row.contact_address_en) {
+    merged.address = str(row.contact_address_ar || row.contact_address_en)
+  }
   if (row.hero_image) merged.hero_image_url = str(row.hero_image)
   if (row.about_image) merged.about_image_url = str(row.about_image)
   if (row.about_text) merged.about_body = str(row.about_text)
   if (row.about_text_ar) merged.about_body_ar = str(row.about_text_ar)
   if (row.about_text_en) merged.about_body_en = str(row.about_text_en)
-  if (row.maintenance_title) {
-    merged.maintenance_title_ar = str(row.maintenance_title_ar || row.maintenance_title)
+  if (row.maintenance_title_ar) merged.maintenance_title_ar = str(row.maintenance_title_ar)
+  if (row.maintenance_title_en) merged.maintenance_title_en = str(row.maintenance_title_en)
+  if (row.maintenance_message_ar) merged.maintenance_message_ar = str(row.maintenance_message_ar)
+  if (row.maintenance_message_en) merged.maintenance_message_en = str(row.maintenance_message_en)
+  if (row.maintenance_title && !merged.maintenance_title_ar) {
+    merged.maintenance_title_ar = str(row.maintenance_title)
     merged.maintenance_title_en = str(row.maintenance_title_en || row.maintenance_title)
   }
-  if (row.maintenance_message) {
-    merged.maintenance_message_ar = str(row.maintenance_message_ar || row.maintenance_message)
+  if (row.maintenance_message && !merged.maintenance_message_ar) {
+    merged.maintenance_message_ar = str(row.maintenance_message)
     merged.maintenance_message_en = str(row.maintenance_message_en || row.maintenance_message)
   }
   if (!merged.whatsapp) merged.whatsapp = CONTACT_DEFAULTS.whatsapp
