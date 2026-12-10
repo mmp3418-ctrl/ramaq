@@ -1,6 +1,7 @@
 import { X, MessageCircle, ShoppingBag } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
@@ -19,6 +20,7 @@ export function ProductModal({ product, onClose }: Props) {
   const { addItem } = useCart()
   const { loyalty, settings } = useStore()
   const { locale, t } = useLocale()
+  const navigate = useNavigate()
   const [qty, setQty] = useState(1)
   const [selected, setSelected] = useState<Record<string, string>>({})
   const [directName, setDirectName] = useState('')
@@ -91,7 +93,8 @@ export function ProductModal({ product, onClose }: Props) {
       selectedOptions: Object.keys(selected).length ? selected : undefined,
     })
     onClose()
-  }, [product, optionsReady, addItem, name, qty, selected, onClose])
+    navigate('/cart')
+  }, [product, optionsReady, addItem, name, qty, selected, onClose, navigate])
 
   const handleDirect = useCallback(() => {
     if (!product || !optionsReady || submitting) return

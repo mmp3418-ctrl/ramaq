@@ -5,6 +5,7 @@ import { LocaleProvider } from './context/LocaleContext'
 import { StoreProvider } from './context/StoreContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { About } from './pages/About'
+import { Cart } from './pages/Cart'
 import { Contact } from './pages/Contact'
 import { Home } from './pages/Home'
 import { Products } from './pages/Products'
@@ -22,6 +23,7 @@ export default function App() {
                   <Route path="products" element={<Products />} />
                   <Route path="about" element={<About />} />
                   <Route path="contact" element={<Contact />} />
+                  <Route path="cart" element={<Cart />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>
               </Routes>

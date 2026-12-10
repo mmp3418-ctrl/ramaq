@@ -36,9 +36,6 @@ interface CartTotals {
 interface CartState {
   items: CartItem[]
   itemCount: number
-  isOpen: boolean
-  openCart: () => void
-  closeCart: () => void
   addItem: (item: CartItem) => void
   removeItem: (productId: string, optionsKey?: string) => void
   updateQty: (productId: string, quantity: number, optionsKey?: string) => void
@@ -96,7 +93,6 @@ function loadWishlist(): string[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => loadCart())
-  const [isOpen, setIsOpen] = useState(false)
   const [promoCode, setPromoCode] = useState('')
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null)
   const [redeemLoyalty, setRedeemLoyalty] = useState(false)
@@ -124,9 +120,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [wishlist])
 
-  const openCart = useCallback(() => setIsOpen(true), [])
-  const closeCart = useCallback(() => setIsOpen(false), [])
-
   const addItem = useCallback((item: CartItem) => {
     setItems((prev) => {
       const key = optionsKeyOf(item.selectedOptions)
@@ -139,7 +132,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return next
     })
-    setIsOpen(true)
   }, [])
 
   const removeItem = useCallback((productId: string, optionsKey = '') => {
@@ -276,9 +268,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => ({
       items,
       itemCount,
-      isOpen,
-      openCart,
-      closeCart,
       addItem,
       removeItem,
       updateQty,
@@ -300,9 +289,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [
       items,
       itemCount,
-      isOpen,
-      openCart,
-      closeCart,
       addItem,
       removeItem,
       updateQty,

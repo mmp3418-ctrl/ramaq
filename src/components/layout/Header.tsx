@@ -6,7 +6,7 @@ import { useLocale } from '../../context/LocaleContext'
 import { useTheme } from '../../context/ThemeContext'
 
 export function Header() {
-  const { itemCount, openCart, wishlist } = useCart()
+  const { itemCount, wishlist } = useCart()
   const { t, locale, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -83,10 +83,10 @@ export function Header() {
             <Heart size={18} />
             <span className="icon-label">{t('wishlist')}</span>
           </button>
-          <button type="button" className="icon-btn" aria-label={`${t('cart')} ${itemCount}`} onClick={openCart}>
+          <Link to="/cart" className="icon-btn" aria-label={`${t('cart')} ${itemCount}`}>
             <ShoppingBag size={18} />
             <span className="icon-label">{t('cart')} ({itemCount})</span>
-          </button>
+          </Link>
         </div>
       </div>
 
