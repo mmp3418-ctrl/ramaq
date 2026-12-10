@@ -1,8 +1,7 @@
-import { useMemo } from 'react'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import { useTheme } from '../context/ThemeContext'
-import { pickLocalized } from '../lib/normalize'
+import { useLocalizedText } from '../hooks/useLocalizedText'
 import { Languages, Moon, Sun } from 'lucide-react'
 
 export function MaintenanceScreen() {
@@ -10,26 +9,16 @@ export function MaintenanceScreen() {
   const { locale, t, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
 
-  const title = useMemo(
-    () =>
-      pickLocalized(
-        locale,
-        settings.maintenance_title_ar,
-        settings.maintenance_title_en,
-        t('maintenanceTitleFallback'),
-      ),
-    [locale, settings, t],
+  const title = useLocalizedText(
+    settings.maintenance_title_ar,
+    settings.maintenance_title_en,
+    t('maintenanceTitleFallback'),
   )
 
-  const message = useMemo(
-    () =>
-      pickLocalized(
-        locale,
-        settings.maintenance_message_ar,
-        settings.maintenance_message_en,
-        t('maintenanceMessageFallback'),
-      ),
-    [locale, settings, t],
+  const message = useLocalizedText(
+    settings.maintenance_message_ar,
+    settings.maintenance_message_en,
+    t('maintenanceMessageFallback'),
   )
 
   return (

@@ -6,12 +6,26 @@ import { EmptyState } from '../components/common/EmptyState'
 import { useCart } from '../context/CartContext'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
+import { useLocalizedText } from '../hooks/useLocalizedText'
 import type { MessageKey } from '../i18n/messages'
 import { syncBalanceFromLedger } from '../lib/loyalty'
 import { clampNonNegative, formatMoney } from '../lib/money'
 import { createStoreOrder } from '../lib/orders'
 import { isValidPhone } from '../lib/phone'
 import { buildCartOrderMessage, openWhatsApp } from '../lib/whatsapp'
+
+function CartItemTitle({
+  name,
+  nameAr,
+  nameEn,
+}: {
+  name: string
+  nameAr?: string
+  nameEn?: string
+}) {
+  const label = useLocalizedText(nameAr || name, nameEn, name)
+  return <h2>{label}</h2>
+}
 
 const ZONE_KEY = 'ramaq_selected_zone'
 
@@ -218,7 +232,7 @@ export function Cart() {
                       <div className="cart-item__ph" aria-hidden />
                     )}
                     <div className="cart-item__info">
-                      <h2>{item.name}</h2>
+                      <CartItemTitle name={item.name} nameAr={item.name_ar} nameEn={item.name_en} />
                       {item.selectedOptions && (
                         <p className="cart-item__opts">
                           {Object.entries(item.selectedOptions)

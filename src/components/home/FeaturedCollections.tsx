@@ -3,17 +3,66 @@ import { Link } from 'react-router-dom'
 import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
+import { resolveMediaUrl } from '../../lib/media'
+
+function CollectionCard({
+  keyName,
+  nameAr,
+  nameEn,
+  imageUrl,
+}: {
+  keyName: string
+  nameAr: string
+  nameEn: string
+  imageUrl: string
+}) {
+  const label = useLocalizedText(nameAr, nameEn, nameAr || nameEn)
+  return (
+    <Link to={`/products?cat=${encodeURIComponent(keyName)}`} className="collection-card">
+      <div className="collection-media">
+        {imageUrl ? (
+          <img src={imageUrl} alt={label} width={400} height={500} loading="lazy" />
+        ) : (
+          <div className="collection-ph" aria-hidden />
+        )}
+      </div>
+      <div className="collection-label">
+        <span>{label}</span>
+        <Plus size={16} aria-hidden />
+      </div>
+    </Link>
+  )
+}
 
 export function FeaturedCollections() {
-  const { products, categories, loading } = useStore()
+  const { products, catalogCategories, categories, loading } = useStore()
   const { t } = useLocale()
 
   const cards = useMemo(() => {
+    if (catalogCategories.length > 0) {
+      return catalogCategories.slice(0, 4).map((c) => {
+        const sample = products.find(
+          (p) => (p.category_ar || p.category) === c.name_ar && p.image_url,
+        )
+        return {
+          keyName: c.name_ar,
+          nameAr: c.name_ar,
+          nameEn: c.name_en,
+          imageUrl: resolveMediaUrl(sample?.image_url || ''),
+        }
+      })
+    }
     return categories.slice(0, 4).map((name) => {
-      const sample = products.find((p) => p.category === name && p.image_url)
-      return { name, image_url: sample?.image_url || '' }
+      const sample = products.find((p) => (p.category_ar || p.category) === name && p.image_url)
+      return {
+        keyName: name,
+        nameAr: name,
+        nameEn: '',
+        imageUrl: resolveMediaUrl(sample?.image_url || ''),
+      }
     })
-  }, [categories, products])
+  }, [catalogCategories, categories, products])
 
   if (loading || cards.length === 0) return null
 
@@ -25,23 +74,13 @@ export function FeaturedCollections() {
 
         <div className="collections-grid">
           {cards.map((cat) => (
-            <Link
-              key={cat.name}
-              to={`/products?cat=${encodeURIComponent(cat.name)}`}
-              className="collection-card"
-            >
-              <div className="collection-media">
-                {cat.image_url ? (
-                  <img src={cat.image_url} alt={cat.name} width={400} height={500} loading="lazy" />
-                ) : (
-                  <div className="collection-ph" aria-hidden />
-                )}
-              </div>
-              <div className="collection-label">
-                <span>{cat.name}</span>
-                <Plus size={16} aria-hidden />
-              </div>
-            </Link>
+            <CollectionCard
+              key={cat.keyName}
+              keyName={cat.keyName}
+              nameAr={cat.nameAr}
+              nameEn={cat.nameEn}
+              imageUrl={cat.imageUrl}
+            />
           ))}
         </div>
       </div>

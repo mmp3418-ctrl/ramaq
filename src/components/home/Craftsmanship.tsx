@@ -1,31 +1,20 @@
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
-import { pickLocalized } from '../../lib/normalize'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 
 /** Brand story strip — uses refined defaults when admin copy is empty. */
 export function Craftsmanship() {
   const { settings } = useStore()
-  const { locale, t } = useLocale()
+  const { t } = useLocale()
 
-  const title = useMemo(
-    () =>
-      pickLocalized(
-        locale,
-        settings.craftsmanship_title_ar || settings.craftsmanship_title || settings.about_title_ar || settings.about_title,
-        settings.craftsmanship_title_en || settings.craftsmanship_title || settings.about_title_en || settings.about_title,
-      ),
-    [locale, settings],
+  const title = useLocalizedText(
+    settings.craftsmanship_title_ar || settings.craftsmanship_title || settings.about_title_ar || settings.about_title,
+    settings.craftsmanship_title_en || settings.craftsmanship_title || settings.about_title_en || settings.about_title,
   )
-  const body = useMemo(
-    () =>
-      pickLocalized(
-        locale,
-        settings.craftsmanship_body_ar || settings.craftsmanship_body || settings.about_body_ar || settings.about_body,
-        settings.craftsmanship_body_en || settings.craftsmanship_body || settings.about_body_en || settings.about_body,
-      ),
-    [locale, settings],
+  const body = useLocalizedText(
+    settings.craftsmanship_body_ar || settings.craftsmanship_body || settings.about_body_ar || settings.about_body,
+    settings.craftsmanship_body_en || settings.craftsmanship_body || settings.about_body_en || settings.about_body,
   )
 
   if (!title && !body) return null

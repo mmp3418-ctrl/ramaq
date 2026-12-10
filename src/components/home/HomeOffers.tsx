@@ -1,30 +1,42 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
-import { pickLocalized } from '../../lib/normalize'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
+import type { Offer } from '../../types'
+
+function OfferCard({ offer }: { offer: Offer }) {
+  const { dir, t } = useLocale()
+  const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight
+  const title = useLocalizedText(offer.title_ar || offer.title, offer.title_en, offer.title)
+  const subtitle = useLocalizedText(offer.subtitle_ar || offer.subtitle, offer.subtitle_en, offer.subtitle)
+
+  return (
+    <article className="offer-card">
+      <div className="offer-card__media">
+        {offer.image_url ? (
+          <img src={offer.image_url} alt="" width={800} height={500} loading="lazy" />
+        ) : (
+          <div className="offer-card__ph" aria-hidden />
+        )}
+      </div>
+      <div className="offer-card__body">
+        <h3>{title}</h3>
+        {subtitle ? <p>{subtitle}</p> : null}
+        <Link to={offer.link_path || '/products'} className="offer-card__link">
+          {t('exploreOffer')}
+          <Arrow size={16} />
+        </Link>
+      </div>
+    </article>
+  )
+}
 
 export function HomeOffers() {
   const { offers, loading } = useStore()
-  const { locale, dir, t } = useLocale()
-  const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight
+  const { t } = useLocale()
 
-  const cards = useMemo(
-    () =>
-      offers.map((offer) => ({
-        ...offer,
-        title: pickLocalized(locale, offer.title_ar || offer.title, offer.title_en || offer.title),
-        subtitle: pickLocalized(
-          locale,
-          offer.subtitle_ar || offer.subtitle,
-          offer.subtitle_en || offer.subtitle,
-        ),
-      })),
-    [offers, locale],
-  )
-
-  if (loading || cards.length === 0) return null
+  if (loading || offers.length === 0) return null
 
   return (
     <section className="section home-offers" id="offers" aria-labelledby="offers-title">
@@ -32,25 +44,9 @@ export function HomeOffers() {
         <span className="section-eyebrow">{t('offers')}</span>
         <h2 id="offers-title" className="section-title">{t('offersTitle')}</h2>
 
-        <div className={`offers-grid ${cards.length === 1 ? 'is-single' : ''}`}>
-          {cards.map((offer) => (
-            <article key={offer.id} className="offer-card">
-              <div className="offer-card__media">
-                {offer.image_url ? (
-                  <img src={offer.image_url} alt="" width={800} height={500} loading="lazy" />
-                ) : (
-                  <div className="offer-card__ph" aria-hidden />
-                )}
-              </div>
-              <div className="offer-card__body">
-                <h3>{offer.title}</h3>
-                {offer.subtitle ? <p>{offer.subtitle}</p> : null}
-                <Link to={offer.link_path || '/products'} className="offer-card__link">
-                  {t('exploreOffer')}
-                  <Arrow size={16} />
-                </Link>
-              </div>
-            </article>
+        <div className={`offers-grid ${offers.length === 1 ? 'is-single' : ''}`}>
+          {offers.map((offer) => (
+            <OfferCard key={offer.id} offer={offer} />
           ))}
         </div>
       </div>

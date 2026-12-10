@@ -1,26 +1,27 @@
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
-import { pickLocalized } from '../../lib/normalize'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { HeroAccessoriesShowcase } from './HeroAccessoriesShowcase'
 
 export function Hero() {
   const { settings } = useStore()
-  const { locale, dir, t } = useLocale()
+  const { dir, t } = useLocale()
 
-  const title = useMemo(
-    () => pickLocalized(locale, settings.hero_title_ar || settings.hero_title, settings.hero_title_en || settings.hero_title),
-    [locale, settings],
+  const title = useLocalizedText(
+    settings.hero_title_ar || settings.hero_title,
+    settings.hero_title_en || settings.hero_title,
+    `${t('brand')} | ${t('brandEn')}`,
   )
-  const subtitle = useMemo(
-    () => pickLocalized(locale, settings.hero_subtitle_ar || settings.hero_subtitle, settings.hero_subtitle_en || settings.hero_subtitle),
-    [locale, settings],
+  const subtitle = useLocalizedText(
+    settings.hero_subtitle_ar || settings.hero_subtitle,
+    settings.hero_subtitle_en || settings.hero_subtitle,
   )
-  const cta = useMemo(
-    () => pickLocalized(locale, settings.hero_cta_ar || settings.hero_cta, settings.hero_cta_en || settings.hero_cta, t('shopCollection')),
-    [locale, settings, t],
+  const cta = useLocalizedText(
+    settings.hero_cta_ar || settings.hero_cta,
+    settings.hero_cta_en || settings.hero_cta,
+    t('shopCollection'),
   )
 
   const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight
@@ -30,7 +31,7 @@ export function Hero() {
       <div className="hero-panel">
         <div className="hero-content animate-in">
           <p className="hero-kicker">{t('brand')} · {t('brandEn')}</p>
-          <h1 id="hero-title">{title || `${t('brand')} | ${t('brandEn')}`}</h1>
+          <h1 id="hero-title">{title}</h1>
           {subtitle ? <p className="hero-sub">{subtitle}</p> : null}
           <div className="hero-actions">
             <Link to="/products" className="btn btn-primary">

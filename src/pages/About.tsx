@@ -1,21 +1,20 @@
 import { Leaf, Gem, HeartHandshake, Sparkles } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useMemo } from 'react'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
-import { pickLocalized } from '../lib/normalize'
+import { useLocalizedText } from '../hooks/useLocalizedText'
 
 export function About() {
   const { settings } = useStore()
-  const { locale, t } = useLocale()
+  const { t } = useLocale()
 
-  const title = useMemo(
-    () => pickLocalized(locale, settings.about_title_ar || settings.about_title, settings.about_title_en || settings.about_title),
-    [locale, settings],
+  const title = useLocalizedText(
+    settings.about_title_ar || settings.about_title,
+    settings.about_title_en || settings.about_title,
   )
-  const body = useMemo(
-    () => pickLocalized(locale, settings.about_body_ar || settings.about_body, settings.about_body_en || settings.about_body),
-    [locale, settings],
+  const body = useLocalizedText(
+    settings.about_body_ar || settings.about_body,
+    settings.about_body_en || settings.about_body,
   )
 
   const hasStory = Boolean(title || body || settings.about_image_url)

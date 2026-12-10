@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { formatMoney } from '../../lib/money'
 import type { LibyaDeliveryZone } from '../../types'
 
@@ -11,21 +12,51 @@ interface Props {
   id?: string
 }
 
+function ZoneOption({ zone }: { zone: LibyaDeliveryZone }) {
+  const city = useLocalizedText(zone.city_ar, zone.city_en, zone.city_ar || zone.city_en)
+  return (
+    <option value={zone.id}>
+      {city} — {formatMoney(zone.delivery_fee_cents)}
+    </option>
+  )
+}
+
+function RegionGroup({
+  regionAr,
+  regionEn,
+  list,
+}: {
+  regionAr: string
+  regionEn: string
+  list: LibyaDeliveryZone[]
+}) {
+  const label = useLocalizedText(regionAr, regionEn, regionAr || regionEn)
+  return (
+    <optgroup label={label}>
+      {list.map((z) => (
+        <ZoneOption key={z.id} zone={z} />
+      ))}
+    </optgroup>
+  )
+}
+
 export function ZonePicker({ zones, value, onChange, error, id = 'zone-picker' }: Props) {
-  const { locale, t } = useLocale()
+  const { t } = useLocale()
 
   const grouped = useMemo(() => {
-    const map = new Map<string, LibyaDeliveryZone[]>()
+    const map = new Map<string, { regionAr: string; regionEn: string; list: LibyaDeliveryZone[] }>()
     for (const z of zones) {
-      const region = locale === 'en'
-        ? (z.region_en || z.region_ar || t('libyaRegions'))
-        : (z.region_ar || z.region_en || t('libyaRegions'))
-      const list = map.get(region) || []
-      list.push(z)
-      map.set(region, list)
+      const key = z.region_ar || z.region_en || t('libyaRegions')
+      const entry = map.get(key) || {
+        regionAr: z.region_ar || t('libyaRegions'),
+        regionEn: z.region_en || '',
+        list: [],
+      }
+      entry.list.push(z)
+      map.set(key, entry)
     }
-    return Array.from(map.entries())
-  }, [zones, locale, t])
+    return Array.from(map.values())
+  }, [zones, t])
 
   const selected = useMemo(
     () => zones.find((z) => z.id === value) || null,
@@ -43,17 +74,13 @@ export function ZonePicker({ zones, value, onChange, error, id = 'zone-picker' }
         aria-invalid={Boolean(error)}
       >
         <option value="">{t('selectCityPlaceholder')}</option>
-        {grouped.map(([region, list]) => (
-          <optgroup key={region} label={region}>
-            {list.map((z) => {
-              const city = locale === 'en' ? (z.city_en || z.city_ar) : (z.city_ar || z.city_en)
-              return (
-                <option key={z.id} value={z.id}>
-                  {city} — {formatMoney(z.delivery_fee_cents)}
-                </option>
-              )
-            })}
-          </optgroup>
+        {grouped.map((g) => (
+          <RegionGroup
+            key={g.regionAr || g.regionEn}
+            regionAr={g.regionAr}
+            regionEn={g.regionEn}
+            list={g.list}
+          />
         ))}
       </select>
       {error ? <p className="field-error">{error}</p> : null}

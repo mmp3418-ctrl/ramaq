@@ -6,11 +6,25 @@ import { ProductCard } from '../components/product/ProductCard'
 import { ProductModal } from '../components/product/ProductModal'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
-import { pickLocalized } from '../lib/normalize'
+import { useLocalizedText } from '../hooks/useLocalizedText'
+import { translateArToEnSync } from '../lib/translate'
 import type { Product } from '../types'
 
+function CategoryOption({
+  nameAr,
+  nameEn,
+  value,
+}: {
+  nameAr: string
+  nameEn: string
+  value: string
+}) {
+  const label = useLocalizedText(nameAr, nameEn, nameAr)
+  return <option value={value}>{label}</option>
+}
+
 export function Products() {
-  const { products, categories, loading } = useStore()
+  const { products, catalogCategories, categories, loading } = useStore()
   const { locale, t } = useLocale()
   const [params, setParams] = useSearchParams()
   const [selected, setSelected] = useState<Product | null>(null)
@@ -18,16 +32,37 @@ export function Products() {
   const q = params.get('q') || ''
   const cat = params.get('cat') || ''
 
+  const categoryOptions = useMemo(() => {
+    if (catalogCategories.length > 0) {
+      return catalogCategories.map((c) => ({
+        value: c.name_ar,
+        nameAr: c.name_ar,
+        nameEn: c.name_en,
+      }))
+    }
+    return categories.map((c) => ({ value: c, nameAr: c, nameEn: '' }))
+  }, [catalogCategories, categories])
+
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase()
     return products
       .filter((p) => p.is_active)
-      .filter((p) => (!cat ? true : p.category === cat))
+      .filter((p) => {
+        if (!cat) return true
+        return (p.category_ar || p.category) === cat
+      })
       .filter((p) => {
         if (!term) return true
-        const name = pickLocalized(locale, p.name_ar || p.name, p.name_en || p.name).toLowerCase()
-        const desc = pickLocalized(locale, p.description_ar || p.description, p.description_en || p.description).toLowerCase()
-        return name.includes(term) || desc.includes(term) || p.category.toLowerCase().includes(term)
+        const nameAr = (p.name_ar || p.name || '').toLowerCase()
+        const nameEn = (p.name_en || translateArToEnSync(p.name_ar || p.name || '')).toLowerCase()
+        const descAr = (p.description_ar || p.description || '').toLowerCase()
+        const descEn = (p.description_en || translateArToEnSync(p.description_ar || p.description || '')).toLowerCase()
+        const catAr = (p.category_ar || p.category || '').toLowerCase()
+        const catEn = (p.category_en || translateArToEnSync(p.category_ar || p.category || '')).toLowerCase()
+        const hay = locale === 'en'
+          ? `${nameEn} ${descEn} ${catEn} ${nameAr}`
+          : `${nameAr} ${descAr} ${catAr}`
+        return hay.includes(term)
       })
       .sort((a, b) => a.sort_order - b.sort_order)
   }, [products, q, cat, locale])
@@ -84,8 +119,8 @@ export function Products() {
               aria-label={t('filterCategory')}
             >
               <option value="">{t('allCategories')}</option>
-              {categories.map((c) => (
-                <option key={c} value={c}>{c}</option>
+              {categoryOptions.map((c) => (
+                <CategoryOption key={c.value} value={c.value} nameAr={c.nameAr} nameEn={c.nameEn} />
               ))}
             </select>
           </div>
@@ -109,57 +144,45 @@ export function Products() {
       <ProductModal product={selected} onClose={close} />
 
       <style>{`
-        .products-page {
-          padding-block: 2.5rem 4rem;
-          background: var(--color-surface);
-          min-height: 60vh;
-        }
-        .products-hero { text-align: center; margin-bottom: 2rem; }
-        .products-hero h1 {
-          font-size: clamp(1.75rem, 3vw, 2.4rem);
-          margin-bottom: 0.5rem;
-        }
-        .products-hero p {
-          color: var(--color-text-muted);
-          max-width: 42ch;
-          margin-inline: auto;
-        }
+        .products-page { padding-block: 2.5rem 4rem; }
+        .products-hero { text-align: center; margin-bottom: 1.75rem; max-width: 40rem; margin-inline: auto; }
+        .products-hero h1 { font-size: clamp(1.7rem, 3vw, 2.4rem); margin-bottom: 0.45rem; }
+        .products-hero p { color: var(--color-text-muted); }
         .products-toolbar {
           display: grid;
           grid-template-columns: 1fr;
           gap: 0.75rem;
-          margin-bottom: 1.75rem;
+          margin-bottom: 1.5rem;
         }
-        @media (min-width: 640px) {
+        @media (min-width: 720px) {
           .products-toolbar { grid-template-columns: 1.4fr 0.8fr; }
         }
         .search-wrap, .filter-wrap {
-          position: relative;
           display: flex;
           align-items: center;
+          gap: 0.55rem;
+          background: var(--color-surface-elevated);
+          border: 1px solid var(--color-border);
+          border-radius: var(--radius-sm);
+          padding-inline: 0.75rem;
         }
-        .search-wrap svg, .filter-wrap svg {
-          position: absolute;
-          inset-inline-start: 0.85rem;
-          color: var(--color-text-muted);
-          pointer-events: none;
+        .search-wrap .input, .filter-wrap .input {
+          border: none;
+          background: transparent;
+          box-shadow: none;
         }
-        .search-wrap .input, .filter-wrap .input { padding-inline-start: 2.4rem; }
         .products-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
           gap: 0.9rem;
         }
-        @media (min-width: 640px) {
-          .products-grid {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 1.1rem;
-          }
+        @media (min-width: 768px) {
+          .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
         }
-        @media (min-width: 1024px) {
+        @media (min-width: 1100px) {
           .products-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
         }
-        .state-msg { text-align: center; color: var(--color-text-muted); padding: 3rem 1rem; }
+        .state-msg { text-align: center; color: var(--color-text-muted); padding: 2rem 0; }
       `}</style>
     </div>
   )

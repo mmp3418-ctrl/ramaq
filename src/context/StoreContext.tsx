@@ -13,6 +13,7 @@ import { DEFAULT_LOYALTY, normalizeLoyaltySettings } from '../lib/loyalty'
 import {
   CONTACT_DEFAULTS,
   emptySettings,
+  normalizeCategory,
   normalizeOffer,
   normalizeProduct,
   normalizePromo,
@@ -22,6 +23,7 @@ import {
 import { cleanupOldOrders, normalizeZone } from '../lib/orders'
 import { supabase } from '../lib/supabase'
 import type {
+  CatalogCategory,
   LibyaDeliveryZone,
   LoyaltySettings,
   Offer,
@@ -37,8 +39,10 @@ interface StoreState {
   promos: PromoCode[]
   socialLinks: SocialLink[]
   deliveryZones: LibyaDeliveryZone[]
+  catalogCategories: CatalogCategory[]
   loyalty: LoyaltySettings
   settings: SiteSettings
+  /** Canonical Arabic category keys used for filtering */
   categories: string[]
   loading: boolean
   error: string | null
@@ -51,6 +55,7 @@ const StoreContext = createContext<StoreState | null>(null)
 const SYNC_TABLES = [
   'site_settings',
   'products',
+  'categories',
   'offers',
   'social_links',
   'discount_codes',
@@ -106,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [promos, setPromos] = useState<PromoCode[]>([])
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([])
   const [deliveryZones, setDeliveryZones] = useState<LibyaDeliveryZone[]>([])
+  const [catalogCategories, setCatalogCategories] = useState<CatalogCategory[]>([])
   const [loyalty, setLoyalty] = useState<LoyaltySettings>(DEFAULT_LOYALTY)
   const [settings, setSettings] = useState<SiteSettings>(() => emptySettings())
   const [loading, setLoading] = useState(true)
@@ -122,6 +128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPromos([])
       setSocialLinks([])
       setDeliveryZones([])
+      setCatalogCategories([])
       setLoyalty(DEFAULT_LOYALTY)
       setSettings(emptySettings())
       setLoading(false)
@@ -144,6 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         codesRes,
         socialRes,
         zonesRes,
+        categoriesRes,
         settingsData,
         loyaltyData,
       ] = await Promise.all([
@@ -158,6 +166,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         supabase.from('social_links').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
         supabase
           .from('libya_delivery_zones')
+          .select('*')
+          .eq('is_active', true)
+          .order('sort_order', { ascending: true }),
+        supabase
+          .from('categories')
           .select('*')
           .eq('is_active', true)
           .order('sort_order', { ascending: true }),
@@ -206,6 +219,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .filter((z) => z.is_active && (z.city_ar || z.city_en))
         .sort((a, b) => a.sort_order - b.sort_order || a.city_ar.localeCompare(b.city_ar, 'ar'))
 
+      let categorySource = asRows(categoriesRes.data)
+      if (categoriesRes.error) {
+        const all = await supabase.from('categories').select('*')
+        if (gen !== fetchGen.current) return
+        categorySource = asRows(all.data)
+      }
+
+      const categoryRows = categorySource
+        .map(normalizeCategory)
+        .filter((c) => c.is_active && c.name_ar)
+        .sort((a, b) => a.sort_order - b.sort_order || a.name_ar.localeCompare(b.name_ar, 'ar'))
+
       const nextSettings = applyContactFallbacks(
         normalizeSettings(settingsData),
         socialRows,
@@ -216,6 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setPromos(promoRows)
       setSocialLinks(socialRows)
       setDeliveryZones(zoneRows)
+      setCatalogCategories(categoryRows)
       setLoyalty(normalizeLoyaltySettings(loyaltyData))
       setSettings(nextSettings)
       setError(null)
@@ -299,12 +325,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const categories = useMemo(() => {
+    if (catalogCategories.length > 0) {
+      return catalogCategories.map((c) => c.name_ar).filter(Boolean)
+    }
     const set = new Set<string>()
     products.forEach((p) => {
-      if (p.category.trim()) set.add(p.category.trim())
+      const key = (p.category_ar || p.category).trim()
+      if (key) set.add(key)
     })
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'ar'))
-  }, [products])
+  }, [catalogCategories, products])
 
   const value = useMemo(
     () => ({
@@ -313,6 +343,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       promos,
       socialLinks,
       deliveryZones,
+      catalogCategories,
       loyalty,
       settings,
       categories,
@@ -327,6 +358,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       promos,
       socialLinks,
       deliveryZones,
+      catalogCategories,
       loyalty,
       settings,
       categories,

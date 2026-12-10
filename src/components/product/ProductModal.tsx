@@ -14,7 +14,7 @@ import {
   settleOrderLoyalty,
 } from '../../lib/loyalty'
 import { clampNonNegative, formatMoney } from '../../lib/money'
-import { pickLocalized } from '../../lib/normalize'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { createStoreOrder } from '../../lib/orders'
 import { isValidPhone } from '../../lib/phone'
 import { buildDirectOrderMessage, openWhatsApp } from '../../lib/whatsapp'
@@ -47,16 +47,15 @@ export function ProductModal({ product, onClose }: Props) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
 
-  const name = useMemo(
-    () => (product ? pickLocalized(locale, product.name_ar || product.name, product.name_en || product.name) : ''),
-    [product, locale],
+  const name = useLocalizedText(
+    product?.name_ar || product?.name,
+    product?.name_en,
+    product?.name || '',
   )
-  const description = useMemo(
-    () =>
-      product
-        ? pickLocalized(locale, product.description_ar || product.description, product.description_en || product.description)
-        : '',
-    [product, locale],
+  const description = useLocalizedText(
+    product?.description_ar || product?.description,
+    product?.description_en,
+    product?.description || '',
   )
 
   const selectedZone = useMemo(
@@ -133,7 +132,9 @@ export function ProductModal({ product, onClose }: Props) {
     if (!product || !optionsReady) return
     addItem({
       productId: product.id,
-      name,
+      name: product.name_ar || product.name || name,
+      name_ar: product.name_ar || product.name,
+      name_en: product.name_en || '',
       price_cents: product.price_cents,
       image_url: product.image_url,
       quantity: qty,
@@ -162,7 +163,9 @@ export function ProductModal({ product, onClose }: Props) {
 
       const item = {
         productId: product.id,
-        name,
+        name: product.name_ar || product.name || name,
+        name_ar: product.name_ar || product.name,
+        name_en: product.name_en || '',
         price_cents: product.price_cents,
         image_url: product.image_url,
         quantity: qty,

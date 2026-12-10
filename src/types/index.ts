@@ -14,11 +14,21 @@ export interface Product {
   price_cents: number
   image_url: string
   category: string
+  category_ar?: string
+  category_en?: string
   is_featured: boolean
   is_active: boolean
   rating: number
   review_count: number
   options?: ProductOption[]
+  sort_order: number
+}
+
+export interface CatalogCategory {
+  id: string
+  name_ar: string
+  name_en: string
+  is_active: boolean
   sort_order: number
 }
 
@@ -115,6 +125,8 @@ export interface SiteSettings {
 export interface CartItem {
   productId: string
   name: string
+  name_ar?: string
+  name_en?: string
   price_cents: number
   image_url: string
   quantity: number

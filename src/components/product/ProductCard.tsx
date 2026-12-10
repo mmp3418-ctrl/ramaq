@@ -1,7 +1,5 @@
-import { useMemo } from 'react'
-import { useLocale } from '../../context/LocaleContext'
 import { formatMoney } from '../../lib/money'
-import { pickLocalized } from '../../lib/normalize'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 import type { Product } from '../../types'
 import { StarRating } from '../common/StarRating'
 
@@ -11,12 +9,7 @@ interface Props {
 }
 
 export function ProductCard({ product, onOpen }: Props) {
-  const { locale } = useLocale()
-
-  const name = useMemo(
-    () => pickLocalized(locale, product.name_ar || product.name, product.name_en || product.name),
-    [locale, product],
-  )
+  const name = useLocalizedText(product.name_ar || product.name, product.name_en, product.name)
 
   return (
     <article

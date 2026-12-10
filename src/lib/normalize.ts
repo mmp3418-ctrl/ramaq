@@ -1,5 +1,6 @@
 import { DEFAULT_BRAND_COPY } from './brandCopy'
-import type { Locale, Offer, Product, PromoCode, SiteSettings, SocialLink } from '../types'
+import { resolveMediaUrl } from './media'
+import type { CatalogCategory, Locale, Offer, Product, PromoCode, SiteSettings, SocialLink } from '../types'
 
 function str(v: unknown, fallback = ''): string {
   if (typeof v === 'string') return v
@@ -47,7 +48,9 @@ export function pickLocalized(
 export function normalizeProduct(row: Record<string, unknown>): Product {
   const name = str(row.name_ar || row.name_en || row.name || row.title)
   const description = str(row.description_ar || row.description_en || row.description || row.details)
-  const category = str(row.category_ar || row.category_en || row.category || row.category_name || row.collection)
+  const category_ar = str(row.category_ar || row.category || row.category_name || row.collection)
+  const category_en = str(row.category_en || '')
+  const category = category_ar || category_en
   let options = undefined as Product['options']
   try {
     if (Array.isArray(row.options)) options = row.options as Product['options']
@@ -62,13 +65,15 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
     id: str(row.id || row.uuid, cryptoRandom()),
     name,
     name_ar: str(row.name_ar || row.name || name),
-    name_en: str(row.name_en || row.name || name),
+    name_en: str(row.name_en || ''),
     description,
     description_ar: str(row.description_ar || row.description || description),
-    description_en: str(row.description_en || row.description || description),
+    description_en: str(row.description_en || ''),
     price_cents: toPriceCents(row),
-    image_url: str(row.image_url || row.image || row.photo_url || row.thumbnail),
+    image_url: resolveMediaUrl(str(row.image_url || row.image || row.photo_url || row.thumbnail)),
     category,
+    category_ar,
+    category_en,
     is_featured: bool(row.is_featured ?? row.featured, false),
     is_active: bool(row.is_active ?? row.active, true),
     rating: num(row.rating, 5),
@@ -78,16 +83,26 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
   }
 }
 
+export function normalizeCategory(row: Record<string, unknown>): CatalogCategory {
+  return {
+    id: str(row.id, cryptoRandom()),
+    name_ar: str(row.name_ar || row.name || row.title_ar || row.title),
+    name_en: str(row.name_en || row.title_en || ''),
+    is_active: bool(row.is_active ?? row.active, true),
+    sort_order: Math.round(num(row.sort_order ?? row.position, 0)),
+  }
+}
+
 export function normalizeOffer(row: Record<string, unknown>): Offer {
   return {
     id: str(row.id, cryptoRandom()),
     title: str(row.title_ar || row.title_en || row.title || row.name),
     title_ar: str(row.title_ar || row.title),
-    title_en: str(row.title_en || row.title),
+    title_en: str(row.title_en || ''),
     subtitle: str(row.subtitle_ar || row.subtitle_en || row.subtitle || row.description),
     subtitle_ar: str(row.subtitle_ar || row.subtitle),
-    subtitle_en: str(row.subtitle_en || row.subtitle),
-    image_url: str(row.image_url || row.image),
+    subtitle_en: str(row.subtitle_en || ''),
+    image_url: resolveMediaUrl(str(row.image_url || row.image)),
     link_path: str(row.link_path || row.link || row.href, '/products'),
     is_active: bool(row.is_active ?? row.active, true),
     sort_order: Math.round(num(row.sort_order ?? row.discount_percent, 0)),
@@ -224,6 +239,8 @@ export function normalizeSettings(row: Record<string, unknown> | null): SiteSett
   }
   if (row.hero_image) merged.hero_image_url = str(row.hero_image)
   if (row.about_image) merged.about_image_url = str(row.about_image)
+  merged.hero_image_url = resolveMediaUrl(merged.hero_image_url)
+  merged.about_image_url = resolveMediaUrl(merged.about_image_url)
   if (row.about_text) merged.about_body = str(row.about_text)
   if (row.about_text_ar) merged.about_body_ar = str(row.about_text_ar)
   if (row.about_text_en) merged.about_body_en = str(row.about_text_en)

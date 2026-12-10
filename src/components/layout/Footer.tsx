@@ -3,7 +3,13 @@ import { Truck, ShieldCheck, Gem } from 'lucide-react'
 import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
+import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { toWhatsAppDigits } from '../../lib/phone'
+
+function FooterCategoryLink({ nameAr, nameEn }: { nameAr: string; nameEn: string }) {
+  const label = useLocalizedText(nameAr, nameEn, nameAr)
+  return <Link to={`/products?cat=${encodeURIComponent(nameAr)}`}>{label}</Link>
+}
 
 function FacebookIcon() {
   return (
@@ -22,8 +28,11 @@ function TikTokIcon() {
 }
 
 export function Footer() {
-  const { settings, socialLinks, categories } = useStore()
+  const { settings, socialLinks, catalogCategories, categories } = useStore()
   const { t } = useLocale()
+  const footerCats = catalogCategories.length > 0
+    ? catalogCategories.slice(0, 4)
+    : categories.slice(0, 4).map((name) => ({ id: name, name_ar: name, name_en: '', is_active: true, sort_order: 0 }))
   const year = new Date().getFullYear()
   const wa = `https://wa.me/${toWhatsAppDigits(settings.whatsapp)}`
 
@@ -68,8 +77,10 @@ export function Footer() {
           <h3>{t('shop')}</h3>
           <ul>
             <li><Link to="/products">{t('allProducts')}</Link></li>
-            {categories.slice(0, 4).map((c) => (
-              <li key={c}><Link to={`/products?cat=${encodeURIComponent(c)}`}>{c}</Link></li>
+            {footerCats.map((c) => (
+              <li key={c.id || c.name_ar}>
+                <FooterCategoryLink nameAr={c.name_ar} nameEn={c.name_en} />
+              </li>
             ))}
           </ul>
         </div>
