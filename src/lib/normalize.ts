@@ -1,5 +1,6 @@
 import { DEFAULT_BRAND_COPY } from './brandCopy'
 import { resolveMediaUrl } from './media'
+import { resolveProductPricing } from './pricing'
 import type { CatalogCategory, Locale, Offer, Product, PromoCode, SiteSettings, SocialLink } from '../types'
 
 function str(v: unknown, fallback = ''): string {
@@ -61,6 +62,8 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
     options = undefined
   }
 
+  const pricing = resolveProductPricing(row)
+
   return {
     id: str(row.id || row.uuid, cryptoRandom()),
     name,
@@ -69,7 +72,11 @@ export function normalizeProduct(row: Record<string, unknown>): Product {
     description,
     description_ar: str(row.description_ar || row.description || description),
     description_en: str(row.description_en || ''),
-    price_cents: toPriceCents(row),
+    price_cents: pricing.price_cents || toPriceCents(row),
+    compare_at_cents: pricing.compare_at_cents,
+    discount_percent: pricing.discount_percent,
+    discount_amount_cents: pricing.discount_amount_cents,
+    is_offer: pricing.is_offer,
     image_url: resolveMediaUrl(str(row.image_url || row.image || row.photo_url || row.thumbnail)),
     category,
     category_ar,

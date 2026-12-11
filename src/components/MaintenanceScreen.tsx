@@ -1,8 +1,11 @@
+import { Languages, MessageCircle, Moon, Sun } from 'lucide-react'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import { useTheme } from '../context/ThemeContext'
 import { useLocalizedText } from '../hooks/useLocalizedText'
-import { Languages, Moon, Sun } from 'lucide-react'
+import { toWhatsAppDigits } from '../lib/phone'
+
+const DEFAULT_WA = '0910594676'
 
 export function MaintenanceScreen() {
   const { settings } = useStore()
@@ -20,6 +23,9 @@ export function MaintenanceScreen() {
     settings.maintenance_message_en,
     t('maintenanceMessageFallback'),
   )
+
+  const waRaw = settings.whatsapp || settings.phone || DEFAULT_WA
+  const waHref = `https://wa.me/${toWhatsAppDigits(waRaw)}`
 
   return (
     <div className="maint">
@@ -46,11 +52,15 @@ export function MaintenanceScreen() {
         </p>
         <h1>{title}</h1>
         <p className="maint__msg">{message}</p>
-        {settings.whatsapp || settings.phone ? (
-          <a className="btn btn-primary" href={`tel:${settings.phone || settings.whatsapp}`}>
-            {settings.phone || settings.whatsapp}
-          </a>
-        ) : null}
+        <a
+          className="btn btn-primary maint__wa"
+          href={waHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <MessageCircle size={18} aria-hidden />
+          <span>{t('contactWhatsApp')}</span>
+        </a>
       </div>
 
       <style>{`
@@ -124,6 +134,14 @@ export function MaintenanceScreen() {
           line-height: 1.8;
           margin-bottom: 1.5rem;
           font-size: 1.02rem;
+        }
+        .maint__wa {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 0.45rem;
+          min-height: 46px;
+          text-decoration: none;
         }
       `}</style>
     </div>

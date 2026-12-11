@@ -19,6 +19,7 @@ import { createStoreOrder } from '../../lib/orders'
 import { isValidPhone } from '../../lib/phone'
 import { buildDirectOrderMessage, openWhatsApp } from '../../lib/whatsapp'
 import type { Product } from '../../types'
+import { ProductPrice } from './ProductPrice'
 
 interface Props {
   product: Product | null
@@ -136,6 +137,7 @@ export function ProductModal({ product, onClose }: Props) {
       name_ar: product.name_ar || product.name,
       name_en: product.name_en || '',
       price_cents: product.price_cents,
+      compare_at_cents: product.compare_at_cents || 0,
       image_url: product.image_url,
       quantity: qty,
       selectedOptions: Object.keys(selected).length ? selected : undefined,
@@ -167,6 +169,7 @@ export function ProductModal({ product, onClose }: Props) {
         name_ar: product.name_ar || product.name,
         name_en: product.name_en || '',
         price_cents: product.price_cents,
+        compare_at_cents: product.compare_at_cents || 0,
         image_url: product.image_url,
         quantity: qty,
         selectedOptions: Object.keys(selected).length ? selected : undefined,
@@ -264,7 +267,13 @@ export function ProductModal({ product, onClose }: Props) {
 
         <div className="pm-body">
           <h2 id="pm-title">{name}</h2>
-          <p className="pm-price tabular">{formatMoney(product.price_cents)}</p>
+          <ProductPrice
+            className="pm-price"
+            priceCents={product.price_cents}
+            compareAtCents={product.compare_at_cents}
+            discountPercent={product.discount_percent}
+            isOffer={product.is_offer}
+          />
           {description ? <p className="pm-desc">{description}</p> : null}
 
           {product.options?.map((opt) => (
@@ -415,7 +424,7 @@ export function ProductModal({ product, onClose }: Props) {
           display: flex; flex-direction: column; gap: 0.7rem; min-width: 0;
         }
         .pm-body h2 { font-size: 1.35rem; }
-        .pm-price { font-size: 1.2rem; font-weight: 800; color: var(--color-primary-deeper); }
+        .pm-price { font-size: 1.2rem; margin-block: 0.15rem 0.35rem; }
         .pm-desc { color: var(--color-text-muted); font-size: 0.95rem; }
         .pm-opt-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
         .pm-chip {

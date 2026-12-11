@@ -12,6 +12,11 @@ export interface Product {
   description_ar?: string
   description_en?: string
   price_cents: number
+  /** Original price before discount (minor units); 0 when no discount */
+  compare_at_cents: number
+  discount_percent: number
+  discount_amount_cents: number
+  is_offer: boolean
   image_url: string
   category: string
   category_ar?: string
@@ -128,6 +133,7 @@ export interface CartItem {
   name_ar?: string
   name_en?: string
   price_cents: number
+  compare_at_cents?: number
   image_url: string
   quantity: number
   selectedOptions?: Record<string, string>

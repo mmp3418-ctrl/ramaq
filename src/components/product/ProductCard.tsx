@@ -1,7 +1,7 @@
-import { formatMoney } from '../../lib/money'
 import { useLocalizedText } from '../../hooks/useLocalizedText'
 import type { Product } from '../../types'
 import { StarRating } from '../common/StarRating'
+import { ProductPrice } from './ProductPrice'
 
 interface Props {
   product: Product
@@ -27,11 +27,20 @@ export function ProductCard({ product, onOpen }: Props) {
         ) : (
           <div className="product-card__ph" aria-hidden />
         )}
+        {product.is_offer && product.discount_percent > 0 ? (
+          <span className="product-card__sale">−{Math.round(product.discount_percent)}%</span>
+        ) : null}
         <span className="product-card__sheen" aria-hidden />
       </div>
       <div className="product-card__body">
         <h3 className="product-card__name">{name}</h3>
-        <p className="product-card__price tabular">{formatMoney(product.price_cents)}</p>
+        <ProductPrice
+          priceCents={product.price_cents}
+          compareAtCents={product.compare_at_cents}
+          discountPercent={product.discount_percent}
+          isOffer={product.is_offer}
+          showBadge={false}
+        />
         {product.review_count > 0 ? (
           <StarRating rating={product.rating} count={product.review_count} />
         ) : null}
@@ -76,6 +85,20 @@ export function ProductCard({ product, onOpen }: Props) {
         .product-card__ph {
           background: linear-gradient(145deg, var(--color-primary-soft), var(--color-surface));
         }
+        .product-card__sale {
+          position: absolute;
+          top: 0.65rem;
+          inset-inline-start: 0.65rem;
+          z-index: 1;
+          min-height: 28px;
+          padding: 0.2rem 0.55rem;
+          border-radius: 8px;
+          background: var(--color-primary);
+          color: #fff;
+          font-family: var(--font-ui);
+          font-size: 0.75rem;
+          font-weight: 800;
+        }
         .product-card__sheen {
           position: absolute;
           inset: 0;
@@ -102,11 +125,6 @@ export function ProductCard({ product, onOpen }: Props) {
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
-        }
-        .product-card__price {
-          font-size: 1rem;
-          font-weight: 800;
-          color: var(--color-primary-deeper);
         }
       `}</style>
     </article>

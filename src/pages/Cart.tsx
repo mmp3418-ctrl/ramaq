@@ -1,8 +1,10 @@
-import { Minus, Plus, Trash2 } from 'lucide-react'
+import { Minus, Plus, Trash2, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ZonePicker } from '../components/checkout/ZonePicker'
 import { EmptyState } from '../components/common/EmptyState'
+import { ProductPrice } from '../components/product/ProductPrice'
 import { useCart } from '../context/CartContext'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
@@ -60,6 +62,7 @@ export function Cart() {
   const [promoError, setPromoError] = useState<MessageKey | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
+  const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [balanceTick, setBalanceTick] = useState(0)
   const [zoneId, setZoneId] = useState(() => {
     try {
@@ -106,6 +109,20 @@ export function Cart() {
     }
   }, [customer.phone])
 
+  useEffect(() => {
+    if (!checkoutOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCheckoutOpen(false)
+    }
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [checkoutOpen])
+
   const onApplyPromo = useCallback(() => {
     setPromoError(applyPromo(promos))
   }, [applyPromo, promos])
@@ -129,6 +146,16 @@ export function Cart() {
     setFieldErrors(errs)
     return Object.keys(errs).length === 0
   }, [customer, selectedZone, t])
+
+  const openCheckout = useCallback(() => {
+    setFieldErrors({})
+    setCheckoutOpen(true)
+  }, [])
+
+  const closeCheckout = useCallback(() => {
+    if (submitting) return
+    setCheckoutOpen(false)
+  }, [submitting])
 
   const submitOrder = useCallback(async () => {
     if (!validate() || submitting || items.length === 0 || !selectedZone) return
@@ -171,7 +198,8 @@ export function Cart() {
       })
 
       setLastOrderCode(created.orderCode)
-      openWhatsApp(msg, settings.whatsapp || '0910594676')
+      setCheckoutOpen(false)
+      openWhatsApp(msg, settings.whatsapp || settings.phone || '0910594676')
       clearCart()
     } finally {
       setSubmitting(false)
@@ -188,11 +216,40 @@ export function Cart() {
     merchandiseCents,
     appliedPromo,
     settings.whatsapp,
+    settings.phone,
     finalizeOrder,
     loyalty,
     invalidatePromo,
     clearCart,
   ])
+
+  const totalsBlock = (
+    <div className="totals">
+      <div>
+        <span>{t('subtotal')}</span>
+        <span className="tabular">{formatMoney(totals.subtotalCents)}</span>
+      </div>
+      {totals.discountCents > 0 && (
+        <div>
+          <span>{t('discount')}</span>
+          <span className="tabular">−{formatMoney(totals.discountCents)}</span>
+        </div>
+      )}
+      <div>
+        <span>{t('deliveryFee')}</span>
+        <span className="tabular">{formatMoney(deliveryFeeCents)}</span>
+      </div>
+      <div className="grand">
+        <span>{t('total')}</span>
+        <span className="tabular">{formatMoney(grandTotalCents)}</span>
+      </div>
+      {loyalty.is_enabled && (
+        <p className="earn-hint">
+          {t('expectedPoints')}: +{totals.loyaltyPointsToEarn}
+        </p>
+      )}
+    </div>
+  )
 
   return (
     <div className="cart-page">
@@ -240,7 +297,13 @@ export function Cart() {
                             .join(' · ')}
                         </p>
                       )}
-                      <p className="cart-item__price tabular">{formatMoney(item.price_cents)}</p>
+                      <ProductPrice
+                        className="cart-item__price"
+                        priceCents={item.price_cents}
+                        compareAtCents={item.compare_at_cents || 0}
+                        isOffer={Boolean(item.compare_at_cents && item.compare_at_cents > item.price_cents)}
+                        showBadge={false}
+                      />
                       <div className="cart-item__qty">
                         <button
                           type="button"
@@ -287,14 +350,20 @@ export function Cart() {
                   aria-label={t('discountCode')}
                 />
                 {appliedPromo ? (
-                  <button type="button" className="btn btn-ghost" onClick={clearPromo}>{t('cancel')}</button>
+                  <button type="button" className="btn btn-ghost" onClick={clearPromo}>
+                    {t('cancel')}
+                  </button>
                 ) : (
-                  <button type="button" className="btn btn-primary" onClick={onApplyPromo}>{t('apply')}</button>
+                  <button type="button" className="btn btn-primary" onClick={onApplyPromo}>
+                    {t('apply')}
+                  </button>
                 )}
               </div>
               {promoError && <p className="field-error">{t(promoError)}</p>}
               {appliedPromo && (
-                <p className="promo-ok">{t('codeApplied')} {appliedPromo.code}</p>
+                <p className="promo-ok">
+                  {t('codeApplied')} {appliedPromo.code}
+                </p>
               )}
 
               {loyalty.is_enabled && (
@@ -312,90 +381,115 @@ export function Cart() {
                 </label>
               )}
 
-              <div className="checkout-fields">
-                <ZonePicker
-                  zones={deliveryZones}
-                  value={zoneId}
-                  onChange={onZoneChange}
-                  error={fieldErrors.zone}
-                  id="cart-zone"
-                />
+              {totalsBlock}
 
-                <label className="field-label" htmlFor="cart-name">{t('fullName')}</label>
-                <input
-                  id="cart-name"
-                  className="input"
-                  value={customer.name}
-                  onChange={(e) => setCustomer({ name: e.target.value })}
-                  placeholder={t('yourName')}
-                  autoComplete="name"
-                />
-                {fieldErrors.name && <p className="field-error">{fieldErrors.name}</p>}
-
-                <label className="field-label" htmlFor="cart-phone">{t('phone')}</label>
-                <input
-                  id="cart-phone"
-                  className="input"
-                  value={customer.phone}
-                  onChange={(e) => setCustomer({ phone: e.target.value })}
-                  placeholder="09xxxxxxxx"
-                  inputMode="tel"
-                  autoComplete="tel"
-                />
-                {fieldErrors.phone && <p className="field-error">{fieldErrors.phone}</p>}
-
-                <label className="field-label" htmlFor="cart-address">{t('address')}</label>
-                <input
-                  id="cart-address"
-                  className="input"
-                  value={customer.address}
-                  onChange={(e) => setCustomer({ address: e.target.value })}
-                  placeholder={t('cityArea')}
-                  autoComplete="street-address"
-                />
-                {fieldErrors.address && <p className="field-error">{fieldErrors.address}</p>}
-
-                <label className="field-label" htmlFor="cart-notes">{t('notes')}</label>
-                <textarea
-                  id="cart-notes"
-                  className="input"
-                  rows={3}
-                  value={customer.notes}
-                  onChange={(e) => setCustomer({ notes: e.target.value })}
-                  placeholder={t('notesPlaceholder')}
-                />
-              </div>
-
-              <div className="totals">
-                <div><span>{t('subtotal')}</span><span className="tabular">{formatMoney(totals.subtotalCents)}</span></div>
-                {totals.discountCents > 0 && (
-                  <div><span>{t('discount')}</span><span className="tabular">−{formatMoney(totals.discountCents)}</span></div>
-                )}
-                <div>
-                  <span>{t('deliveryFee')}</span>
-                  <span className="tabular">{formatMoney(deliveryFeeCents)}</span>
-                </div>
-                <div className="grand">
-                  <span>{t('total')}</span>
-                  <span className="tabular">{formatMoney(grandTotalCents)}</span>
-                </div>
-                {loyalty.is_enabled && (
-                  <p className="earn-hint">{t('expectedPoints')}: +{totals.loyaltyPointsToEarn}</p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                className="btn btn-primary cart-submit"
-                onClick={submitOrder}
-                disabled={submitting}
-              >
-                {submitting ? t('preparing') : t('orderViaWhatsApp')}
+              <button type="button" className="btn btn-primary cart-submit" onClick={openCheckout}>
+                {t('continueCheckout')}
               </button>
             </aside>
           </div>
         )}
       </div>
+
+      {checkoutOpen
+        ? createPortal(
+            <div className="checkout-overlay" role="presentation" onClick={closeCheckout}>
+              <div
+                className="checkout-modal"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="checkout-modal-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <header className="checkout-modal__head">
+                  <h2 id="checkout-modal-title">{t('checkoutModalTitle')}</h2>
+                  <button
+                    type="button"
+                    className="checkout-modal__close"
+                    aria-label={t('close')}
+                    onClick={closeCheckout}
+                  >
+                    <X size={20} />
+                  </button>
+                </header>
+
+                <div className="checkout-modal__body">
+                  <ZonePicker
+                    zones={deliveryZones}
+                    value={zoneId}
+                    onChange={onZoneChange}
+                    error={fieldErrors.zone}
+                    id="cart-zone"
+                  />
+
+                  <label className="field-label" htmlFor="cart-name">
+                    {t('fullName')}
+                  </label>
+                  <input
+                    id="cart-name"
+                    className="input"
+                    value={customer.name}
+                    onChange={(e) => setCustomer({ name: e.target.value })}
+                    placeholder={t('yourName')}
+                    autoComplete="name"
+                  />
+                  {fieldErrors.name && <p className="field-error">{fieldErrors.name}</p>}
+
+                  <label className="field-label" htmlFor="cart-phone">
+                    {t('phone')}
+                  </label>
+                  <input
+                    id="cart-phone"
+                    className="input"
+                    value={customer.phone}
+                    onChange={(e) => setCustomer({ phone: e.target.value })}
+                    placeholder="09xxxxxxxx"
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                  {fieldErrors.phone && <p className="field-error">{fieldErrors.phone}</p>}
+
+                  <label className="field-label" htmlFor="cart-address">
+                    {t('detailedAddress')}
+                  </label>
+                  <input
+                    id="cart-address"
+                    className="input"
+                    value={customer.address}
+                    onChange={(e) => setCustomer({ address: e.target.value })}
+                    placeholder={t('cityArea')}
+                    autoComplete="street-address"
+                  />
+                  {fieldErrors.address && <p className="field-error">{fieldErrors.address}</p>}
+
+                  <label className="field-label" htmlFor="cart-notes">
+                    {t('notes')}
+                  </label>
+                  <textarea
+                    id="cart-notes"
+                    className="input"
+                    rows={3}
+                    value={customer.notes}
+                    onChange={(e) => setCustomer({ notes: e.target.value })}
+                    placeholder={t('notesPlaceholder')}
+                  />
+
+                  {totalsBlock}
+
+                  <button
+                    type="button"
+                    className="btn btn-primary cart-submit"
+                    onClick={submitOrder}
+                    disabled={submitting}
+                  >
+                    {submitting ? t('preparing') : t('sendOrder')}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
 
       <style>{`
         .cart-page {
@@ -499,8 +593,6 @@ export function Cart() {
           margin-bottom: 0.25rem;
         }
         .cart-item__price {
-          font-weight: 700;
-          color: var(--color-primary-deeper);
           margin-bottom: 0.45rem;
         }
         .cart-item__qty {
@@ -584,18 +676,72 @@ export function Cart() {
           font-size: 0.8rem;
           color: var(--color-text-muted);
         }
-        .checkout-fields {
-          display: flex;
-          flex-direction: column;
-          gap: 0.35rem;
-          margin-top: 0.35rem;
-        }
-        .checkout-fields .field-label {
-          margin-top: 0.65rem;
-        }
         .cart-submit {
           width: 100%;
           margin-top: 1.15rem;
+        }
+        .checkout-overlay {
+          position: fixed;
+          inset: 0;
+          z-index: 80;
+          background: rgba(12, 16, 14, 0.58);
+          display: grid;
+          place-items: end center;
+          padding: 0;
+          overflow-x: hidden;
+        }
+        @media (min-width: 640px) {
+          .checkout-overlay {
+            place-items: center;
+            padding: 1.25rem;
+          }
+        }
+        .checkout-modal {
+          width: min(520px, 100%);
+          max-height: min(92vh, 760px);
+          overflow: auto;
+          background: var(--color-surface-elevated);
+          border: 1px solid var(--color-border);
+          border-radius: 18px 18px 0 0;
+          box-shadow: var(--shadow-hover);
+          padding: 1.15rem 1.1rem 1.35rem;
+        }
+        @media (min-width: 640px) {
+          .checkout-modal {
+            border-radius: var(--radius-lg);
+            padding: 1.35rem 1.35rem 1.5rem;
+          }
+        }
+        .checkout-modal__head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 0.75rem;
+          margin-bottom: 0.85rem;
+        }
+        .checkout-modal__head h2 {
+          font-family: var(--font-body);
+          font-size: 1.15rem;
+        }
+        .checkout-modal__close {
+          width: 40px;
+          height: 40px;
+          border-radius: 10px;
+          border: 1px solid var(--color-border);
+          background: var(--color-surface);
+          display: grid;
+          place-items: center;
+          color: var(--color-text);
+          flex-shrink: 0;
+        }
+        .checkout-modal__body {
+          display: flex;
+          flex-direction: column;
+          gap: 0.35rem;
+          min-width: 0;
+        }
+        .checkout-modal__body .field-label {
+          margin-top: 0.65rem;
         }
       `}</style>
     </div>
