@@ -2,6 +2,7 @@ const CACHE_KEY = 'ramaq_ar_en_cache_v1'
 const memory = new Map<string, string>()
 
 const DICT: Record<string, string> = {
+  الرمق: 'RAMAQ',
   رمق: 'RAMAQ',
   إكسسوارات: 'Accessories',
   إكسسوار: 'Accessory',
@@ -102,6 +103,8 @@ const DICT: Record<string, string> = {
   'قيد التوصيل': 'Out for delivery',
   'تم التوصيل': 'Delivered',
   'قطع تروي حكايتك': 'Pieces that tell your story',
+  'قصّة الرمق': 'The RAMAQ story',
+  'قصة الرمق': 'The RAMAQ story',
   'قصّة رمق': 'The RAMAQ story',
   'قصة رمق': 'The RAMAQ story',
 }

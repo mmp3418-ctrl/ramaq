@@ -87,6 +87,8 @@ export interface LoyaltySettings {
 }
 
 export interface SiteSettings {
+  site_name_ar: string
+  site_name_en: string
   about_title: string
   about_title_ar: string
   about_title_en: string

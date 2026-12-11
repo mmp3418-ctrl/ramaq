@@ -1,6 +1,6 @@
 export const messages = {
   ar: {
-    brand: 'رمق',
+    brand: 'الرمق',
     brandEn: 'RAMAQ',
     navHome: 'الرئيسية',
     navProducts: 'المنتجات',
@@ -15,7 +15,7 @@ export const messages = {
     searchPlaceholder: 'ابحث عن منتج...',
     searchProducts: 'بحث المنتجات',
     shopCollection: 'استكشف التشكيلة',
-    curatedForYou: 'مختارات رمق',
+    curatedForYou: 'مختارات الرمق',
     featuredCollections: 'مجموعات مميزة',
     bestSellers: 'الأكثر طلبًا',
     viewAll: 'عرض الكل',
@@ -58,7 +58,7 @@ export const messages = {
     noResults: 'لا توجد نتائج مطابقة. جرّب بحثًا أو فئة أخرى.',
     aboutEyebrow: 'من نحن',
     shopNow: 'استكشف التشكيلة',
-    valuesTitle: 'قيم رمق',
+    valuesTitle: 'قيم الرمق',
     contactEyebrow: 'نحن هنا',
     contactTitle: 'تواصل معنا',
     contactBlurb: 'راسلنا عبر واتساب أو منصاتنا الاجتماعية.',
@@ -137,7 +137,7 @@ export const messages = {
     decrease: 'تقليل',
     increase: 'زيادة',
     remove: 'حذف',
-    announcementDefault: 'مرحبًا بكم في رمق',
+    announcementDefault: 'مرحبًا بكم في الرمق',
     maintenanceTitleFallback: 'المتجر متوقف مؤقتًا',
     maintenanceMessageFallback: 'نعمل على تحسين التجربة. نعود قريبًا — شكرًا لصبركم.',
     contactWhatsApp: 'تواصل عبر واتساب',
@@ -164,7 +164,7 @@ export const messages = {
     navOrderStatus: 'حالة الطلب',
   },
   en: {
-    brand: 'رمق',
+    brand: 'RAMAQ',
     brandEn: 'RAMAQ',
     navHome: 'Home',
     navProducts: 'Products',

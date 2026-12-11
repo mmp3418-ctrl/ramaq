@@ -2,6 +2,7 @@ import { Languages, MessageCircle, Moon, Sun } from 'lucide-react'
 import { useLocale } from '../context/LocaleContext'
 import { useStore } from '../context/StoreContext'
 import { useTheme } from '../context/ThemeContext'
+import { useBrandName } from '../hooks/useBrandName'
 import { useLocalizedText } from '../hooks/useLocalizedText'
 import { toWhatsAppDigits } from '../lib/phone'
 
@@ -11,6 +12,7 @@ export function MaintenanceScreen() {
   const { settings } = useStore()
   const { locale, t, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
+  const { nameAr, nameEn } = useBrandName()
 
   const title = useLocalizedText(
     settings.maintenance_title_ar,
@@ -46,9 +48,9 @@ export function MaintenanceScreen() {
 
       <div className="maint__card reveal">
         <p className="maint__brand">
-          <span>{t('brand')}</span>
+          <span>{nameAr}</span>
           <span className="sep">|</span>
-          <span className="en">{t('brandEn')}</span>
+          <span className="en">{nameEn}</span>
         </p>
         <h1>{title}</h1>
         <p className="maint__msg">{message}</p>

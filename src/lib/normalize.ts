@@ -181,6 +181,8 @@ export const CONTACT_DEFAULTS = {
 
 export function emptySettings(): SiteSettings {
   return {
+    site_name_ar: 'الرمق',
+    site_name_en: 'RAMAQ',
     about_title: DEFAULT_BRAND_COPY.about_title_ar,
     about_title_ar: DEFAULT_BRAND_COPY.about_title_ar,
     about_title_en: DEFAULT_BRAND_COPY.about_title_en,
@@ -237,6 +239,20 @@ export function normalizeSettings(row: Record<string, unknown> | null): SiteSett
     false,
   )
   // Exact dashboard column names + common aliases
+  if (row.site_name_ar) merged.site_name_ar = str(row.site_name_ar)
+  if (row.site_name) {
+    const sn = str(row.site_name)
+    if (!merged.site_name_ar || merged.site_name_ar === 'الرمق') {
+      if (/[\u0600-\u06FF]/.test(sn)) merged.site_name_ar = sn
+    }
+  }
+  if (row.site_name_en) merged.site_name_en = str(row.site_name_en)
+  if (row.brand_name_ar) merged.site_name_ar = str(row.brand_name_ar)
+  if (row.brand_name_en) merged.site_name_en = str(row.brand_name_en)
+  if (!merged.site_name_ar || merged.site_name_ar === 'رمق') merged.site_name_ar = 'الرمق'
+  if (!merged.site_name_en || merged.site_name_en === 'رمق' || merged.site_name_en === 'الرمق') {
+    merged.site_name_en = 'RAMAQ'
+  }
   if (row.whatsapp_number) merged.whatsapp = str(row.whatsapp_number)
   if (row.phone_number) merged.phone = str(row.phone_number)
   if (row.contact_phone) merged.phone = str(row.contact_phone)

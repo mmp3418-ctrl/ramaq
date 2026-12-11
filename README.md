@@ -1,4 +1,4 @@
-# رمق | RAMAQ — Storefront
+# الرمق | RAMAQ — Storefront
 
 Arabic/English luxury storefront (RTL/LTR) with dark mode, WhatsApp checkout, and loyalty points. Content is loaded only from the admin backend — empty sections show clean empty states.
 

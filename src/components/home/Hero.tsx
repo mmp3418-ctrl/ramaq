@@ -2,17 +2,19 @@ import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
+import { useBrandName } from '../../hooks/useBrandName'
 import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { HeroAccessoriesShowcase } from './HeroAccessoriesShowcase'
 
 export function Hero() {
   const { settings } = useStore()
   const { dir, t } = useLocale()
+  const { nameAr, nameEn, dualLabel } = useBrandName()
 
   const title = useLocalizedText(
     settings.hero_title_ar || settings.hero_title,
     settings.hero_title_en || settings.hero_title,
-    `${t('brand')} | ${t('brandEn')}`,
+    dualLabel,
   )
   const subtitle = useLocalizedText(
     settings.hero_subtitle_ar || settings.hero_subtitle,
@@ -30,7 +32,7 @@ export function Hero() {
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-panel">
         <div className="hero-content animate-in">
-          <p className="hero-kicker">{t('brand')} · {t('brandEn')}</p>
+          <p className="hero-kicker">{nameAr} · {nameEn}</p>
           <h1 id="hero-title">{title}</h1>
           {subtitle ? <p className="hero-sub">{subtitle}</p> : null}
           <div className="hero-actions">

@@ -1,5 +1,5 @@
 /**
- * Neutral refined default copy for رمق | RAMAQ.
+ * Neutral refined default copy for الرمق | RAMAQ.
  * Used when site_settings editorial fields are empty;
  * Admin Dashboard values override these automatically.
  */
@@ -13,10 +13,10 @@ export const DEFAULT_BRAND_COPY = {
   hero_cta_ar: 'استكشف التشكيلة',
   hero_cta_en: 'Explore the collection',
 
-  about_title_ar: 'قصّة رمق',
+  about_title_ar: 'قصّة الرمق',
   about_title_en: 'The RAMAQ story',
   about_body_ar:
-    'رمق مساحة لإكسسوارات هادئة ومُتقَنة. نختار قطعًا واضحة الجودة ومناسبة للاستخدام اليومي والمناسبات، مع طلب مباشر عبر واتساب يبقى التواصل فيه بسيطًا ودقيقًا.',
+    'الرمق مساحة لإكسسوارات هادئة ومُتقَنة. نختار قطعًا واضحة الجودة ومناسبة للاستخدام اليومي والمناسبات، مع طلب مباشر عبر واتساب يبقى التواصل فيه بسيطًا ودقيقًا.',
   about_body_en:
     'RAMAQ is a space for calm, well-made accessories. We select pieces with clear quality for everyday wear and special occasions, with direct WhatsApp ordering that keeps communication simple and precise.',
 

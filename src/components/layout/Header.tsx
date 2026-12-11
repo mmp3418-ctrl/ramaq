@@ -4,11 +4,13 @@ import { useState } from 'react'
 import { useCart } from '../../context/CartContext'
 import { useLocale } from '../../context/LocaleContext'
 import { useTheme } from '../../context/ThemeContext'
+import { useBrandName } from '../../hooks/useBrandName'
 
 export function Header() {
   const { itemCount } = useCart()
   const { t, locale, toggleLocale } = useLocale()
   const { theme, toggleTheme } = useTheme()
+  const { nameAr, nameEn, dualLabel } = useBrandName()
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const NAV = [
@@ -39,10 +41,10 @@ export function Header() {
           ))}
         </nav>
 
-        <Link to="/" className="brand" aria-label={`${t('brand')} ${t('brandEn')}`}>
-          <span className="brand-ar">{t('brand')}</span>
+        <Link to="/" className="brand" aria-label={dualLabel}>
+          <span className="brand-ar">{nameAr}</span>
           <span className="brand-sep">|</span>
-          <span className="brand-en">{t('brandEn')}</span>
+          <span className="brand-en">{nameEn}</span>
         </Link>
 
         <div className="header-actions">

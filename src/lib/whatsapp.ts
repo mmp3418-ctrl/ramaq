@@ -53,7 +53,7 @@ export function buildCartOrderMessage(params: {
   } = params
 
   const lines = [
-    '✨ طلب جديد من متجر رمق | RAMAQ',
+    '✨ طلب جديد من متجر الرمق | RAMAQ',
     '─────────────────',
   ]
 

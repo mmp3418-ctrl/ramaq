@@ -1,11 +1,11 @@
-import { useLocale } from '../../context/LocaleContext'
+import { useBrandName } from '../../hooks/useBrandName'
 
 /**
  * Pure React + CSS aesthetic composition for the compact arched hero frame.
  * No 3D libraries, canvases, meshes, or external images.
  */
 export function HeroAccessoriesShowcase() {
-  const { t } = useLocale()
+  const { nameAr, nameEn } = useBrandName()
 
   return (
     <div className="hero-art" aria-hidden="true">
@@ -16,9 +16,9 @@ export function HeroAccessoriesShowcase() {
       <div className="hero-art__ring hero-art__ring--inner" />
       <div className="hero-art__arc" />
       <div className="hero-art__glass">
-        <p className="hero-art__mark">{t('brand')}</p>
+        <p className="hero-art__mark">{nameAr}</p>
         <span className="hero-art__sep" />
-        <p className="hero-art__en">{t('brandEn')}</p>
+        <p className="hero-art__en">{nameEn}</p>
       </div>
       <div className="hero-art__dot hero-art__dot--a" />
       <div className="hero-art__dot hero-art__dot--b" />

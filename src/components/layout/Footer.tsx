@@ -3,6 +3,7 @@ import { Truck, ShieldCheck, Gem } from 'lucide-react'
 import { useMemo } from 'react'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
+import { useBrandName } from '../../hooks/useBrandName'
 import { useLocalizedText } from '../../hooks/useLocalizedText'
 import { toWhatsAppDigits } from '../../lib/phone'
 
@@ -30,6 +31,7 @@ function TikTokIcon() {
 export function Footer() {
   const { settings, socialLinks, catalogCategories, categories } = useStore()
   const { t } = useLocale()
+  const { nameAr, nameEn } = useBrandName()
   const footerCats = catalogCategories.length > 0
     ? catalogCategories.slice(0, 4)
     : categories.slice(0, 4).map((name) => ({ id: name, name_ar: name, name_en: '', is_active: true, sort_order: 0 }))
@@ -50,9 +52,9 @@ export function Footer() {
       <div className="container footer-grid">
         <div className="footer-brand">
           <p className="footer-logo">
-            <span>{t('brand')}</span>
+            <span>{nameAr}</span>
             <span className="sep">|</span>
-            <span className="en">{t('brandEn')}</span>
+            <span className="en">{nameEn}</span>
           </p>
           <div className="footer-social">
             {settings.facebook && (
@@ -113,7 +115,7 @@ export function Footer() {
 
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
-          <p>© {year} {t('brand')} | {t('brandEn')}. {t('rights')}</p>
+          <p>© {year} {nameAr} | {nameEn}. {t('rights')}</p>
           <div className="footer-legal">
             <span>{t('privacy')}</span>
             <span>{t('terms')}</span>
