@@ -1,23 +1,12 @@
-import { X, MessageCircle, ShoppingBag } from 'lucide-react'
+import { ShoppingBag, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ZonePicker } from '../checkout/ZonePicker'
 import { useCart } from '../../context/CartContext'
 import { useLocale } from '../../context/LocaleContext'
 import { useStore } from '../../context/StoreContext'
-import {
-  canRedeem,
-  getBalance,
-  pointsFromOrder,
-  savePhone,
-  settleOrderLoyalty,
-} from '../../lib/loyalty'
-import { clampNonNegative, formatMoney } from '../../lib/money'
+import { pointsFromOrder } from '../../lib/loyalty'
 import { useLocalizedText } from '../../hooks/useLocalizedText'
-import { createStoreOrder } from '../../lib/orders'
-import { isValidPhone } from '../../lib/phone'
-import { buildDirectOrderMessage, openWhatsApp } from '../../lib/whatsapp'
 import type { Product } from '../../types'
 import { ProductPrice } from './ProductPrice'
 
@@ -26,27 +15,14 @@ interface Props {
   onClose: () => void
 }
 
-const ZONE_KEY = 'ramaq_selected_zone'
-
 export function ProductModal({ product, onClose }: Props) {
   const { addItem } = useCart()
-  const { loyalty, settings, deliveryZones } = useStore()
-  const { locale, t } = useLocale()
+  const { loyalty } = useStore()
+  const { t } = useLocale()
   const navigate = useNavigate()
   const [qty, setQty] = useState(1)
   const [selected, setSelected] = useState<Record<string, string>>({})
-  const [directName, setDirectName] = useState('')
-  const [directPhone, setDirectPhone] = useState('')
-  const [directAddress, setDirectAddress] = useState('')
-  const [zoneId, setZoneId] = useState(() => {
-    try {
-      return localStorage.getItem(ZONE_KEY) || ''
-    } catch {
-      return ''
-    }
-  })
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
-  const [submitting, setSubmitting] = useState(false)
+  const [addedFlash, setAddedFlash] = useState(false)
 
   const name = useLocalizedText(
     product?.name_ar || product?.name,
@@ -59,23 +35,6 @@ export function ProductModal({ product, onClose }: Props) {
     product?.description || '',
   )
 
-  const selectedZone = useMemo(
-    () => deliveryZones.find((z) => z.id === zoneId) || null,
-    [deliveryZones, zoneId],
-  )
-
-  const deliveryFeeCents = selectedZone?.delivery_fee_cents ?? 0
-
-  const merchandiseCents = useMemo(
-    () => (product ? product.price_cents * qty : 0),
-    [product, qty],
-  )
-
-  const grandTotalCents = useMemo(
-    () => clampNonNegative(merchandiseCents) + Math.max(0, deliveryFeeCents),
-    [merchandiseCents, deliveryFeeCents],
-  )
-
   useEffect(() => {
     if (!product) return
     setQty(1)
@@ -84,19 +43,8 @@ export function ProductModal({ product, onClose }: Props) {
       if (o.values[0]) initial[o.name] = o.values[0]
     })
     setSelected(initial)
-    setDirectName('')
-    setDirectPhone('')
-    setDirectAddress('')
-    setFieldErrors({})
+    setAddedFlash(false)
   }, [product])
-
-  useEffect(() => {
-    try {
-      if (zoneId) localStorage.setItem(ZONE_KEY, zoneId)
-    } catch {
-      /* ignore */
-    }
-  }, [zoneId])
 
   useEffect(() => {
     if (!product) return
@@ -117,17 +65,10 @@ export function ProductModal({ product, onClose }: Props) {
     return product.options.every((o) => Boolean(selected[o.name]))
   }, [product, selected])
 
-  const loyaltyPreview = useMemo(() => {
-    if (!product) return null
-    const balance = directPhone ? getBalance(directPhone) : 0
-    const earn = pointsFromOrder(merchandiseCents, loyalty)
-    return {
-      balance,
-      earn,
-      canRedeem: canRedeem(balance, loyalty),
-      threshold: loyalty.min_redeem_points,
-    }
-  }, [product, merchandiseCents, directPhone, loyalty])
+  const earnPreview = useMemo(() => {
+    if (!product || !loyalty.is_enabled) return 0
+    return pointsFromOrder(product.price_cents * qty, loyalty)
+  }, [product, qty, loyalty])
 
   const handleAdd = useCallback(() => {
     if (!product || !optionsReady) return
@@ -142,105 +83,12 @@ export function ProductModal({ product, onClose }: Props) {
       quantity: qty,
       selectedOptions: Object.keys(selected).length ? selected : undefined,
     })
-    onClose()
-    navigate('/cart')
-  }, [product, optionsReady, addItem, name, qty, selected, onClose, navigate])
-
-  const validateDirect = useCallback(() => {
-    const errs: Record<string, string> = {}
-    if (!directName.trim()) errs.name = t('nameRequired')
-    if (!isValidPhone(directPhone)) errs.phone = t('phoneInvalid')
-    if (!selectedZone) errs.zone = t('cityRequired')
-    setFieldErrors(errs)
-    return Object.keys(errs).length === 0
-  }, [directName, directPhone, selectedZone, t])
-
-  const handleDirect = useCallback(async () => {
-    if (!product || !optionsReady || submitting) return
-    if (!validateDirect() || !selectedZone) return
-    setSubmitting(true)
-    try {
-      const phone = directPhone.trim()
-      savePhone(phone)
-
-      const item = {
-        productId: product.id,
-        name: product.name_ar || product.name || name,
-        name_ar: product.name_ar || product.name,
-        name_en: product.name_en || '',
-        price_cents: product.price_cents,
-        compare_at_cents: product.compare_at_cents || 0,
-        image_url: product.image_url,
-        quantity: qty,
-        selectedOptions: Object.keys(selected).length ? selected : undefined,
-      }
-
-      const customer = {
-        name: directName.trim(),
-        phone,
-        address: directAddress.trim() || (locale === 'en' ? selectedZone.city_en : selectedZone.city_ar),
-        notes: '',
-      }
-
-      const created = await createStoreOrder({
-        items: [item],
-        customer,
-        zone: selectedZone,
-        subtotalCents: merchandiseCents,
-        discountCents: 0,
-        deliveryFeeCents,
-        totalCents: grandTotalCents,
-        appliedCode: '',
-        pointsEarned: pointsFromOrder(merchandiseCents, loyalty),
-        pointsRedeemed: 0,
-      })
-
-      await settleOrderLoyalty({
-        phone,
-        totalCents: merchandiseCents,
-        settings: loyalty,
-        redeem: false,
-        orderRef: created.orderCode,
-        customerName: customer.name,
-      })
-
-      openWhatsApp(
-        buildDirectOrderMessage({
-          item,
-          customer,
-          zone: selectedZone,
-          deliveryFeeCents,
-          totalCents: grandTotalCents,
-          orderCode: created.orderCode,
-        }),
-        settings.whatsapp || '0910594676',
-      )
+    setAddedFlash(true)
+    window.setTimeout(() => {
       onClose()
-      navigate('/order-status')
-    } finally {
-      setSubmitting(false)
-    }
-  }, [
-    product,
-    optionsReady,
-    submitting,
-    validateDirect,
-    selectedZone,
-    name,
-    qty,
-    selected,
-    directName,
-    directPhone,
-    directAddress,
-    locale,
-    merchandiseCents,
-    deliveryFeeCents,
-    grandTotalCents,
-    loyalty,
-    settings.whatsapp,
-    onClose,
-    navigate,
-  ])
+      navigate('/cart')
+    }, 280)
+  }, [product, optionsReady, addItem, name, qty, selected, onClose, navigate])
 
   if (!product) return null
 
@@ -297,7 +145,9 @@ export function ProductModal({ product, onClose }: Props) {
           <div className="pm-qty">
             <label className="field-label" htmlFor="pm-qty">{t('quantity')}</label>
             <div className="pm-qty-ctrl">
-              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={t('decrease')}>−</button>
+              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={t('decrease')}>
+                −
+              </button>
               <input
                 id="pm-qty"
                 className="tabular"
@@ -306,79 +156,31 @@ export function ProductModal({ product, onClose }: Props) {
                 value={qty}
                 onChange={(e) => setQty(Math.max(1, Number(e.target.value) || 1))}
               />
-              <button type="button" onClick={() => setQty((q) => q + 1)} aria-label={t('increase')}>+</button>
+              <button type="button" onClick={() => setQty((q) => q + 1)} aria-label={t('increase')}>
+                +
+              </button>
             </div>
           </div>
 
-          {loyalty.is_enabled && loyaltyPreview && (
+          {loyalty.is_enabled && earnPreview > 0 ? (
             <div className="pm-loyalty">
               <p>
-                {t('loyaltyEarn')}: <strong className="tabular">+{loyaltyPreview.earn}</strong>
-              </p>
-              <p>
-                {t('loyaltyThreshold')}: <strong className="tabular">{loyaltyPreview.threshold}</strong> {t('points')}
+                {t('loyaltyEarn')}: <strong className="tabular">+{earnPreview}</strong>
               </p>
             </div>
-          )}
-
-          <div className="pm-direct-fields">
-            <ZonePicker
-              zones={deliveryZones}
-              value={zoneId}
-              onChange={setZoneId}
-              error={fieldErrors.zone}
-              id="pm-zone"
-            />
-            <label className="field-label" htmlFor="pm-name">{t('nameForDirect')}</label>
-            <input
-              id="pm-name"
-              className="input"
-              value={directName}
-              onChange={(e) => setDirectName(e.target.value)}
-              placeholder={t('yourName')}
-            />
-            {fieldErrors.name ? <p className="field-error">{fieldErrors.name}</p> : null}
-            <label className="field-label" htmlFor="pm-phone" style={{ marginTop: '0.6rem' }}>
-              {t('phone')}
-            </label>
-            <input
-              id="pm-phone"
-              className="input"
-              value={directPhone}
-              onChange={(e) => setDirectPhone(e.target.value)}
-              placeholder="09xxxxxxxx"
-              inputMode="tel"
-            />
-            {fieldErrors.phone ? <p className="field-error">{fieldErrors.phone}</p> : null}
-            <label className="field-label" htmlFor="pm-address" style={{ marginTop: '0.6rem' }}>
-              {t('address')}
-            </label>
-            <input
-              id="pm-address"
-              className="input"
-              value={directAddress}
-              onChange={(e) => setDirectAddress(e.target.value)}
-              placeholder={t('cityArea')}
-            />
-            <p className="pm-total-line">
-              {t('total')}: <strong className="tabular">{formatMoney(grandTotalCents)}</strong>
-            </p>
-          </div>
+          ) : null}
 
           <div className="pm-actions">
-            <button type="button" className="btn btn-primary" onClick={handleAdd} disabled={!optionsReady}>
-              <ShoppingBag size={18} />
-              {t('addToCart')}
-            </button>
             <button
               type="button"
-              className="btn btn-ghost"
-              onClick={handleDirect}
-              disabled={!optionsReady || submitting}
+              className={`btn btn-primary ${addedFlash ? 'is-added' : ''}`}
+              onClick={handleAdd}
+              disabled={!optionsReady || addedFlash}
             >
-              <MessageCircle size={18} />
-              {submitting ? t('preparing') : t('orderNow')}
+              <ShoppingBag size={18} />
+              {addedFlash ? t('addedToCart') : t('addToCart')}
             </button>
+            <p className="pm-hint">{t('checkoutFromCartHint')}</p>
           </div>
         </div>
       </div>
@@ -453,13 +255,17 @@ export function ProductModal({ product, onClose }: Props) {
           font-size: 0.875rem;
           color: var(--color-text-muted);
         }
-        .pm-total-line {
-          margin-top: 0.65rem;
-          font-size: 0.95rem;
-          font-weight: 700;
-        }
-        .pm-actions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.4rem; }
+        .pm-actions { display: flex; flex-direction: column; gap: 0.55rem; margin-top: 0.4rem; }
         .pm-actions .btn { width: 100%; }
+        .pm-actions .btn.is-added {
+          opacity: 0.92;
+        }
+        .pm-hint {
+          font-size: 0.82rem;
+          color: var(--color-text-muted);
+          text-align: center;
+          line-height: 1.5;
+        }
       `}</style>
     </div>,
     document.body,

@@ -86,35 +86,3 @@ export function buildCartOrderMessage(params: {
 
   return lines.join('\n')
 }
-
-export function buildDirectOrderMessage(params: {
-  item: CartItem
-  customer?: Partial<CustomerDetails>
-  zone?: LibyaDeliveryZone | null
-  deliveryFeeCents?: number
-  totalCents?: number
-  orderCode?: string
-}): string {
-  const { item, customer, zone, deliveryFeeCents = 0, totalCents, orderCode } = params
-  const merchandise = item.price_cents * item.quantity
-  const grand = totalCents ?? merchandise + deliveryFeeCents
-
-  const lines = [
-    '✨ طلب مباشر من متجر رمق | RAMAQ',
-    '─────────────────',
-  ]
-  if (orderCode) lines.push(`رقم الطلب: ${orderCode}`, 'الحالة: قيد المراجعة')
-  lines.push(lineItem(item))
-  lines.push(`المدينة / المنطقة: ${zoneLabel(zone)}`)
-  lines.push(`رسوم التوصيل: ${formatMoney(deliveryFeeCents)}`)
-  lines.push(`الإجمالي: ${formatMoney(grand)}`)
-
-  if (customer?.name || customer?.phone || customer?.address) {
-    lines.push('─────────────────', '👤 بيانات العميل:')
-    if (customer.name) lines.push(`الاسم: ${customer.name}`)
-    if (customer.phone) lines.push(`الهاتف: ${customer.phone}`)
-    if (customer.address) lines.push(`العنوان: ${customer.address}`)
-    if (customer.notes) lines.push(`ملاحظات: ${customer.notes}`)
-  }
-  return lines.join('\n')
-}
