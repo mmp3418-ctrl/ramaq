@@ -11,12 +11,15 @@ import { isPromoCurrentlyValid, markDiscountCodeUsed } from '../lib/discounts'
 import { applyPercentDiscount, clampNonNegative } from '../lib/money'
 import {
   getBalance,
+  getSavedCustomerName,
   getSavedPhone,
   pointsFromOrder,
   redeemDiscountCents,
+  saveCustomerName,
   savePhone,
   settleOrderLoyalty,
 } from '../lib/loyalty'
+import { normalizePhone } from '../lib/phone'
 import type { CartItem, CustomerDetails, LoyaltySettings, PromoCode } from '../types'
 
 const CART_KEY = 'ramaq_cart_v1'
@@ -49,6 +52,7 @@ interface CartState {
   setRedeemLoyalty: (v: boolean) => void
   customer: CustomerDetails
   setCustomer: (patch: Partial<CustomerDetails>) => void
+  notifyLoyaltyChange: () => void
   getTotals: (loyalty: LoyaltySettings) => CartTotals
   finalizeOrder: (params: {
     loyalty: LoyaltySettings
@@ -91,11 +95,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null)
   const [redeemLoyalty, setRedeemLoyalty] = useState(false)
   const [customer, setCustomerState] = useState<CustomerDetails>(() => ({
-    name: '',
+    name: getSavedCustomerName(),
     phone: getSavedPhone(),
     address: '',
     notes: '',
   }))
+  const [loyaltyTick, setLoyaltyTick] = useState(0)
 
   useEffect(() => {
     try {
@@ -167,13 +172,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const setCustomer = useCallback((patch: Partial<CustomerDetails>) => {
     setCustomerState((prev) => {
       const next = { ...prev, ...patch }
-      if (patch.phone !== undefined) savePhone(patch.phone)
+      if (patch.name !== undefined) saveCustomerName(patch.name)
+      if (patch.phone !== undefined) {
+        const normalized = normalizePhone(patch.phone)
+        next.phone = normalized || patch.phone
+        if (normalized) savePhone(normalized)
+      }
       return next
     })
   }, [])
 
+  const notifyLoyaltyChange = useCallback(() => {
+    setLoyaltyTick((n) => n + 1)
+  }, [])
+
   const getTotals = useCallback(
     (loyalty: LoyaltySettings): CartTotals => {
+      void loyaltyTick
       const subtotalCents = items.reduce((s, i) => s + i.price_cents * i.quantity, 0)
       let promoDiscountCents = 0
       if (appliedPromo && isPromoCurrentlyValid(appliedPromo)) {
@@ -214,7 +229,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         balance,
       }
     },
-    [items, appliedPromo, customer.phone, redeemLoyalty],
+    [items, appliedPromo, customer.phone, redeemLoyalty, loyaltyTick],
   )
 
   const finalizeOrder = useCallback(
@@ -247,8 +262,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setRedeemLoyalty(false)
       setAppliedPromo(null)
       setPromoCode('')
+      notifyLoyaltyChange()
     },
-    [appliedPromo, redeemLoyalty, customer.name],
+    [appliedPromo, redeemLoyalty, customer.name, notifyLoyaltyChange],
   )
 
   const itemCount = useMemo(
@@ -273,6 +289,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setRedeemLoyalty,
       customer,
       setCustomer,
+      notifyLoyaltyChange,
       getTotals,
       finalizeOrder,
     }),
@@ -290,6 +307,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       redeemLoyalty,
       customer,
       setCustomer,
+      notifyLoyaltyChange,
       getTotals,
       finalizeOrder,
     ],

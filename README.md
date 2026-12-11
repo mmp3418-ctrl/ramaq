@@ -23,12 +23,20 @@ Never show technical backend jargon in the UI.
 
 ## Features
 
-- Light / Dark theme (`localStorage`)
-- Arabic RTL ↔ English LTR language switch
+- Dark mode by default (toggle + `localStorage` preference)
+- Arabic RTL ↔ English LTR language switch (auto-translate for admin Arabic copy)
 - Products, offers, about, social links, discount codes, loyalty from admin tables
-- Cart + direct WhatsApp order flows
-- Loyalty redeem using `min_redeem_points` + `lyd_per_100_points`
+- Cart-only checkout with Libya delivery zones + WhatsApp order message
+- Loyalty phone/points cached in `localStorage` and synced with `loyalty_balances` + `loyalty_ledger` (Realtime)
+
+## Loyalty migration
+
+If `loyalty_balances` is missing in Supabase, run:
+
+`supabase/migrations/20261212_loyalty_balances.sql`
+
+Then enable Realtime for `loyalty_balances` and `loyalty_ledger` if not already published.
 
 ## Tables read
 
-`site_settings`, `products`, `offers`, `social_links`, `discount_codes`, `loyalty_settings`, `loyalty_ledger`
+`site_settings`, `products`, `categories`, `offers`, `social_links`, `discount_codes`, `loyalty_settings`, `loyalty_balances`, `loyalty_ledger`, `libya_delivery_zones`, `orders`

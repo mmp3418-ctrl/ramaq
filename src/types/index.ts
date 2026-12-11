@@ -200,6 +200,19 @@ export interface LoyaltyBalance {
   phone: string
   points: number
   updatedAt: string
+  customerName?: string
+}
+
+export interface LoyaltyLedgerEntry {
+  id: string
+  customer_phone: string
+  customer_name: string
+  order_ref: string
+  points_earned: number
+  points_redeemed: number
+  status: string
+  created_at: string
+  note?: string
 }
 
 export type Locale = 'ar' | 'en'

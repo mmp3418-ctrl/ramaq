@@ -7,10 +7,10 @@ import { EmptyState } from '../components/common/EmptyState'
 import { ProductPrice } from '../components/product/ProductPrice'
 import { useCart } from '../context/CartContext'
 import { useLocale } from '../context/LocaleContext'
+import { useLoyalty } from '../context/LoyaltyContext'
 import { useStore } from '../context/StoreContext'
 import { useLocalizedText } from '../hooks/useLocalizedText'
 import type { MessageKey } from '../i18n/messages'
-import { syncBalanceFromLedger } from '../lib/loyalty'
 import { clampNonNegative, formatMoney } from '../lib/money'
 import { createStoreOrder } from '../lib/orders'
 import { isValidPhone } from '../lib/phone'
@@ -54,16 +54,21 @@ export function Cart() {
     setRedeemLoyalty,
     customer,
     setCustomer,
+    notifyLoyaltyChange,
     getTotals,
     finalizeOrder,
   } = useCart()
   const { promos, loyalty, settings, deliveryZones, invalidatePromo } = useStore()
+  const {
+    balance: liveBalance,
+    setPhone: syncLoyaltyPhone,
+    refresh: refreshLoyalty,
+  } = useLoyalty()
   const { t } = useLocale()
   const [promoError, setPromoError] = useState<MessageKey | null>(null)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
-  const [balanceTick, setBalanceTick] = useState(0)
   const [zoneId, setZoneId] = useState(() => {
     try {
       return localStorage.getItem(ZONE_KEY) || ''
@@ -79,9 +84,9 @@ export function Cart() {
   )
 
   const totals = useMemo(() => {
-    void balanceTick
+    void liveBalance
     return getTotals(loyalty)
-  }, [getTotals, loyalty, balanceTick])
+  }, [getTotals, loyalty, liveBalance])
 
   const deliveryFeeCents = selectedZone?.delivery_fee_cents ?? 0
   const merchandiseCents = totals.totalCents
@@ -99,15 +104,14 @@ export function Cart() {
   }, [zoneId])
 
   useEffect(() => {
-    if (!customer.phone) return
-    let cancelled = false
-    void syncBalanceFromLedger(customer.phone).then(() => {
-      if (!cancelled) setBalanceTick((n) => n + 1)
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [customer.phone])
+    if (!customer.phone || !isValidPhone(customer.phone)) return
+    syncLoyaltyPhone(customer.phone, customer.name)
+    notifyLoyaltyChange()
+  }, [customer.phone, customer.name, syncLoyaltyPhone, notifyLoyaltyChange])
+
+  useEffect(() => {
+    notifyLoyaltyChange()
+  }, [liveBalance, notifyLoyaltyChange])
 
   useEffect(() => {
     if (!checkoutOpen) return
@@ -201,6 +205,8 @@ export function Cart() {
       setCheckoutOpen(false)
       openWhatsApp(msg, settings.whatsapp || settings.phone || '0910594676')
       clearCart()
+      void refreshLoyalty()
+      notifyLoyaltyChange()
     } finally {
       setSubmitting(false)
     }
@@ -221,6 +227,8 @@ export function Cart() {
     loyalty,
     invalidatePromo,
     clearCart,
+    refreshLoyalty,
+    notifyLoyaltyChange,
   ])
 
   const totalsBlock = (

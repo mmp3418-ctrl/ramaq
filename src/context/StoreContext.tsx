@@ -60,6 +60,8 @@ const SYNC_TABLES = [
   'social_links',
   'discount_codes',
   'loyalty_settings',
+  'loyalty_balances',
+  'loyalty_ledger',
   'libya_delivery_zones',
   'orders',
 ] as const
